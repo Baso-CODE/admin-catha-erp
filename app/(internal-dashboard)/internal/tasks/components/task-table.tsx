@@ -1,19 +1,23 @@
 "use client";
 
-import { TaskItem } from "@/app/services/task.service";
-import { Badge } from "@/components/ui/badge";
+import type { TaskItem } from "@/app/services/task.service";
 import { Button } from "@/components/ui/button";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+
+import { FileText, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskModal } from "./edit-task-modal";
 import { TaskDetailModal } from "./task-detail-modal";
+import { TaskInlineProperty } from "./task-inline-property";
+import { useTaskInlineUpdate } from "./use-task-inline-update";
+
 import { hasPermission, TASK_PERMISSIONS } from "./task-permissions";
 
 interface TaskTableProps {
@@ -22,19 +26,23 @@ interface TaskTableProps {
   onRefresh: () => void;
 }
 
-const statusLabel: Record<TaskItem["status"], string> = {
-  TODO: "Todo",
-  IN_PROGRESS: "In Progress",
-  REVIEW: "Review",
-  BLOCKED: "Blocked",
-  COMPLETED: "Completed",
-};
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(value));
+}
 
-const priorityLabel: Record<TaskItem["priority"], string> = {
-  LOW: "Low",
-  MEDIUM: "Medium",
-  HIGH: "High",
-};
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
 
 export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
   const canUpdate = hasPermission(permissions, TASK_PERMISSIONS.UPDATE);
@@ -42,6 +50,11 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
   const canDelete = hasPermission(permissions, TASK_PERMISSIONS.DELETE);
 
   const hasActions = canUpdate || canDelete;
+
+  const { updateProperty, getDisplayTask, isUpdating } = useTaskInlineUpdate({
+    canUpdate,
+    onRefresh,
+  });
 
   if (!tasks.length) {
     return (
@@ -52,121 +65,173 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/40">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Task</th>
+        <table className="w-full min-w-[1000px] border-collapse text-sm">
+          <thead className="border-b bg-muted/30">
+            <tr className="divide-x">
+              {[
+                "Task Name",
+                "Status",
+                "Priority",
+                "Project",
+                "Assignee",
+                "Due Date",
+              ].map((label) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
+                  {label}
+                </th>
+              ))}
 
-              <th className="px-4 py-3 text-left font-medium">Project</th>
-
-              <th className="px-4 py-3 text-left font-medium">Assignee</th>
-
-              <th className="px-4 py-3 text-left font-medium">Status</th>
-
-              <th className="px-4 py-3 text-left font-medium">Priority</th>
-
-              <th className="px-4 py-3 text-left font-medium">Due Date</th>
-
-              {hasActions && <th className="w-14 px-4 py-3" />}
+              {hasActions && (
+                <th scope="col" className="w-12">
+                  <span className="sr-only">Aksi</span>
+                </th>
+              )}
             </tr>
           </thead>
 
           <tbody>
-            {tasks.map((task) => (
-              <tr
-                key={task.id}
-                className="border-b last:border-0 hover:bg-muted/30">
-                <td className="px-4 py-3">
-                  <TaskDetailModal
-                    taskId={task.id}
-                    permissions={permissions}
-                    trigger={
-                      <button
-                        type="button"
-                        className="text-left font-medium hover:underline">
-                        {task.title}
-                      </button>
-                    }
-                  />
+            {tasks.map((originalTask) => {
+              const task = getDisplayTask(originalTask);
+              const pending = isUpdating(task.id);
 
-                  <div className="text-xs text-muted-foreground">
-                    {task.taskCode}
-                  </div>
-                </td>
-
-                <td className="px-4 py-3">{task.project?.name ?? "-"}</td>
-
-                <td className="px-4 py-3">
-                  {task.assignee?.name ?? "Unassigned"}
-                </td>
-
-                <td className="px-4 py-3">
-                  <Badge variant="outline">{statusLabel[task.status]}</Badge>
-                </td>
-
-                <td className="px-4 py-3">
-                  <Badge variant="secondary">
-                    {priorityLabel[task.priority]}
-                  </Badge>
-                </td>
-
-                <td className="px-4 py-3">
-                  {task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString("id-ID")
-                    : "-"}
-                </td>
-
-                {hasActions && (
-                  <td className="px-4 py-3">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon">
-                          <MoreHorizontal
-                            className="size-4"
-                            aria-label="Buka aksi task"
+              return (
+                <tr
+                  key={task.id}
+                  aria-busy={pending}
+                  className="divide-x border-b last:border-0 transition-colors hover:bg-muted/20">
+                  <td className="min-w-64 px-3 py-2.5">
+                    <TaskDetailModal
+                      taskId={task.id}
+                      permissions={permissions}
+                      trigger={
+                        <button
+                          type="button"
+                          className="flex w-full items-start gap-2 text-left font-medium hover:underline">
+                          <FileText
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
                           />
-                        </Button>
-                      </DropdownMenuTrigger>
 
-                      <DropdownMenuContent
-                        align="end"
-                        className="min-w-44 border bg-popover p-1 shadow-lg">
-                        {canUpdate && (
-                          <EditTaskModal
-                            task={task}
-                            onSuccess={onRefresh}
-                            trigger={
-                              <DropdownMenuItem
-                                onSelect={(e) => e.preventDefault()}>
-                                <Pencil className="mr-2 size-4" />
-                                Edit Task
-                              </DropdownMenuItem>
-                            }
-                          />
-                        )}
+                          <span className="break-words">{task.title}</span>
+                        </button>
+                      }
+                    />
 
-                        {canDelete && (
-                          <DeleteTaskDialog
-                            task={task}
-                            onSuccess={onRefresh}
-                            trigger={
-                              <DropdownMenuItem
-                                onSelect={(e) => e.preventDefault()}
-                                className="text-destructive focus:text-destructive">
-                                <Trash2 className="mr-2 size-4" />
-                                Hapus Task
-                              </DropdownMenuItem>
-                            }
-                          />
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <p className="ml-6 mt-1 text-xs text-muted-foreground">
+                      {task.taskCode}
+                    </p>
                   </td>
-                )}
-              </tr>
-            ))}
+
+                  <td className="w-44 px-2 py-1.5">
+                    <TaskInlineProperty
+                      task={task}
+                      property="status"
+                      canEdit={canUpdate}
+                      disabled={pending}
+                      onChange={(property, value) =>
+                        void updateProperty(originalTask, property, value)
+                      }
+                    />
+                  </td>
+
+                  <td className="w-32 px-2 py-1.5">
+                    <TaskInlineProperty
+                      task={task}
+                      property="priority"
+                      canEdit={canUpdate}
+                      disabled={pending}
+                      onChange={(property, value) =>
+                        void updateProperty(originalTask, property, value)
+                      }
+                    />
+                  </td>
+
+                  <td className="min-w-40 max-w-64 px-3 py-2.5">
+                    <p className="break-words text-muted-foreground">
+                      {task.project?.name ?? "—"}
+                    </p>
+                  </td>
+
+                  <td className="min-w-40 px-3 py-2.5">
+                    {task.assignee ? (
+                      <div className="flex items-center gap-2">
+                        <div
+                          aria-hidden="true"
+                          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
+                          {getInitials(task.assignee.name)}
+                        </div>
+
+                        <span className="text-xs">{task.assignee.name}</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        Unassigned
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">
+                    {task.dueDate ? formatDate(task.dueDate) : "—"}
+                  </td>
+
+                  {hasActions && (
+                    <td className="px-1 py-2 text-center">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            disabled={pending}
+                            aria-label={`Buka aksi task ${task.title}`}>
+                            <MoreHorizontal
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent align="end" className="min-w-44">
+                          {canUpdate && (
+                            <EditTaskModal
+                              task={originalTask}
+                              onSuccess={onRefresh}
+                              trigger={
+                                <DropdownMenuItem
+                                  onSelect={(event) => event.preventDefault()}>
+                                  <Pencil className="mr-2 size-4" />
+                                  Edit Task
+                                </DropdownMenuItem>
+                              }
+                            />
+                          )}
+
+                          {canDelete && (
+                            <DeleteTaskDialog
+                              task={originalTask}
+                              onSuccess={onRefresh}
+                              trigger={
+                                <DropdownMenuItem
+                                  onSelect={(event) => event.preventDefault()}
+                                  className="text-destructive focus:text-destructive">
+                                  <Trash2 className="mr-2 size-4" />
+                                  Hapus Task
+                                </DropdownMenuItem>
+                              }
+                            />
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

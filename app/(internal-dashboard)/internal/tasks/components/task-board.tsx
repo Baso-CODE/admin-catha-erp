@@ -27,8 +27,8 @@ interface TaskBoardProps {
   tasks: TaskItem[];
   permissions: string[];
   onRefresh?: () => void;
+  allowReorder?: boolean;
 }
-
 const columns: {
   status: TaskStatus;
   label: string;
@@ -223,8 +223,14 @@ function TaskColumn({
   );
 }
 
-export function TaskBoard({ tasks, permissions, onRefresh }: TaskBoardProps) {
-  const canManage = hasPermission(permissions, TASK_PERMISSIONS.MANAGE);
+export function TaskBoard({
+  tasks,
+  permissions,
+  onRefresh,
+  allowReorder = true,
+}: TaskBoardProps) {
+  const canManage =
+    allowReorder && hasPermission(permissions, TASK_PERMISSIONS.MANAGE);
 
   const [localTasks, setLocalTasks] = useState<TaskItem[]>(tasks);
 
