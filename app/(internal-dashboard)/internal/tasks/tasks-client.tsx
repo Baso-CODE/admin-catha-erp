@@ -501,35 +501,6 @@ export function TasksClient({ permissions }: TasksClientProps) {
           assignees={assignees}
           mutation={mutation}
         />
-      ) : (
-        <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">
-            {permissions.includes(TASK_PERMISSIONS.MANAGE)
-              ? Boolean(filters.projectId) &&
-                filters.status === "ALL" &&
-                filters.priority === "ALL" &&
-                !filters.assigneeId &&
-                !filters.search.trim() &&
-                totalPages === 1
-                ? "Drag & drop tersedia. Geser task untuk mengubah status atau posisi."
-                : "Drag & drop tersedia ketika satu project dipilih, tanpa filter tambahan, dan seluruh task project yang dapat diakses berada pada satu halaman."
-              : "Anda tidak memiliki izin untuk memindahkan task."}
-          </p>
-
-          <TaskBoard
-            tasks={tasks}
-            permissions={permissions}
-            onRefresh={refreshTasks}
-            allowReorder={
-              Boolean(filters.projectId) &&
-              filters.status === "ALL" &&
-              filters.priority === "ALL" &&
-              !filters.assigneeId &&
-              !filters.search.trim() &&
-              totalPages === 1
-            }
-          />
-        </div>
       )}
 
       {view === "table" &&
