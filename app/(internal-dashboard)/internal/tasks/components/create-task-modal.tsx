@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -176,170 +177,187 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
       <DialogContent
         className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         onInteractOutside={(event) => event.preventDefault()}>
-        <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
+        <DialogHeader className="shrink-0 border-b px-4 py-5 pr-14 text-left sm:px-6 sm:pr-14">
           <DialogTitle>Tambah Task</DialogTitle>
+          <DialogDescription className="text-xs">
+            Isi informasi pekerjaan dan pilih project yang sesuai.
+          </DialogDescription>
         </DialogHeader>
 
         <form
           noValidate
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-5">
-            <Label htmlFor="title">
-              Judul Task <span className="text-destructive">*</span>
-            </Label>
+          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="title">
+                Judul Task <span className="text-destructive">*</span>
+              </Label>
 
-            <Input
-              id="title"
-              value={title}
-              maxLength={200}
-              disabled={isSubmitting}
-              aria-required="true"
-              aria-invalid={!!titleError}
-              aria-describedby={titleError ? "task-title-error" : undefined}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Contoh: Setup Meta Ads"
-            />
-
-            {titleError && (
-              <p
-                id="task-title-error"
-                role="alert"
-                className="text-xs text-destructive">
-                {titleError}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">Deskripsi</Label>
-
-            <Textarea
-              id="description"
-              value={description}
-              rows={5}
-              disabled={isSubmitting}
-              className="h-32 max-h-48 resize-y overflow-y-auto field-sizing-fixed"
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Deskripsi task..."
-            />
-          </div>
-
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="task-project">
-              Project <span className="text-destructive">*</span>
-            </Label>
-
-            <Select
-              value={projectId}
-              onValueChange={setProjectId}
-              disabled={isSubmitting}>
-              <SelectTrigger
-                id="task-project"
-                className="w-full min-w-0"
+              <Input
+                id="title"
+                value={title}
+                maxLength={200}
+                disabled={isSubmitting}
                 aria-required="true"
-                aria-invalid={!!projectError}
-                aria-describedby={
-                  projectError ? "task-project-error" : undefined
-                }>
-                <SelectValue placeholder="Pilih project" />
-              </SelectTrigger>
+                aria-invalid={!!titleError}
+                aria-describedby={titleError ? "task-title-error" : undefined}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Contoh: Setup Meta Ads"
+              />
 
-              <SelectContent>
-                {projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              {titleError && (
+                <p
+                  id="task-title-error"
+                  role="alert"
+                  className="text-xs text-destructive">
+                  {titleError}
+                </p>
+              )}
+            </div>
 
-            {projectError && (
-              <p
-                id="task-project-error"
-                role="alert"
-                className="text-xs text-destructive">
-                {projectError}
-              </p>
-            )}
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">Deskripsi</Label>
 
-          <div className="space-y-2">
-            <Label>Assignee</Label>
+              <Textarea
+                id="description"
+                value={description}
+                rows={5}
+                disabled={isSubmitting}
+                className="h-32 max-h-48 resize-y overflow-y-auto [field-sizing:fixed]"
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Deskripsi task..."
+              />
+            </div>
 
-            <Select value={assigneeId} onValueChange={setAssigneeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih assignee" />
-              </SelectTrigger>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="task-project">
+                Project <span className="text-destructive">*</span>
+              </Label>
 
-              <SelectContent>
-                {users.length > 0 ? (
-                  users.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.name} - {user.email}
+              <Select
+                value={projectId}
+                onValueChange={setProjectId}
+                disabled={isSubmitting}>
+                <SelectTrigger
+                  id="task-project"
+                  className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
+                  aria-required="true"
+                  aria-invalid={!!projectError}
+                  aria-describedby={
+                    projectError ? "task-project-error" : undefined
+                  }>
+                  <SelectValue placeholder="Pilih project" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
                     </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="__empty" disabled>
-                    Tidak ada user yang eligible
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
+                  ))}
+                </SelectContent>
+              </Select>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+              {projectError && (
+                <p
+                  id="task-project-error"
+                  role="alert"
+                  className="text-xs text-destructive">
+                  {projectError}
+                </p>
+              )}
+            </div>
+
             <div className="space-y-2">
-              <Label>Priority</Label>
+              <Label htmlFor="task-assignee">Assignee</Label>
 
               <Select
-                value={priority}
-                onValueChange={(value) => setPriority(value as TaskPriority)}>
-                <SelectTrigger>
-                  <SelectValue />
+                value={assigneeId}
+                onValueChange={setAssigneeId}
+                disabled={isSubmitting}>
+                <SelectTrigger
+                  id="task-assignee"
+                  className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
+                  <SelectValue placeholder="Pilih assignee" />
                 </SelectTrigger>
 
                 <SelectContent>
-                  <SelectItem value="LOW">Low</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="HIGH">High</SelectItem>
+                  {users.length > 0 ? (
+                    users.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {user.name} - {user.email}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="__empty" disabled>
+                      Tidak ada user yang eligible
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
 
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="task-priority">Priority</Label>
+
+                <Select
+                  value={priority}
+                  onValueChange={(value) => setPriority(value as TaskPriority)}
+                  disabled={isSubmitting}>
+                  <SelectTrigger
+                    id="task-priority"
+                    className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
+                    <SelectValue />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="LOW">Low</SelectItem>
+                    <SelectItem value="MEDIUM">Medium</SelectItem>
+                    <SelectItem value="HIGH">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="task-status">Status</Label>
+
+                <Select
+                  value={status}
+                  onValueChange={(value) => setStatus(value as TaskStatus)}
+                  disabled={isSubmitting}>
+                  <SelectTrigger
+                    id="task-status"
+                    className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
+                    <SelectValue />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="TODO">Todo</SelectItem>
+                    <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+                    <SelectItem value="REVIEW">Review</SelectItem>
+                    <SelectItem value="BLOCKED">Blocked</SelectItem>
+                    <SelectItem value="COMPLETED">Completed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label htmlFor="dueDate">Due Date</Label>
 
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus(value as TaskStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-
-                <SelectContent>
-                  <SelectItem value="TODO">Todo</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="REVIEW">Review</SelectItem>
-                  <SelectItem value="BLOCKED">Blocked</SelectItem>
-                  <SelectItem value="COMPLETED">Completed</SelectItem>
-                </SelectContent>
-              </Select>
+              <Input
+                id="dueDate"
+                type="date"
+                value={dueDate}
+                disabled={isSubmitting}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="dueDate">Due Date</Label>
-
-            <Input
-              id="dueDate"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
-          </div>
-
-          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-background px-6 py-4">
+          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-background px-4 py-4 sm:px-6">
             <Button
               type="button"
               variant="outline"

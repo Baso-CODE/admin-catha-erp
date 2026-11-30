@@ -10,22 +10,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { FileText, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskModal } from "./edit-task-modal";
-import { TaskDetailModal } from "./task-detail-modal";
 import { TaskInlineProperty } from "./task-inline-property";
-import { useTaskInlineUpdate } from "./use-task-inline-update";
+import { TaskInlineMutation } from "./use-task-inline-update";
 
+import { TaskAssigneeOption, TaskInlineAssignee } from "./task-inline-assignee";
+import { TaskInlineDate } from "./task-inline-date";
+import { TaskInlineTitle } from "./task-inline-title";
 import { hasPermission, TASK_PERMISSIONS } from "./task-permissions";
 
 interface TaskTableProps {
   tasks: TaskItem[];
   permissions: string[];
+  assignees: TaskAssigneeOption[];
+  mutation: TaskInlineMutation;
   onRefresh: () => void;
 }
-
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -44,18 +47,23 @@ function getInitials(name: string) {
     .join("");
 }
 
-export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
+export function TaskTable({
+  tasks,
+  permissions,
+  assignees,
+  mutation,
+  onRefresh,
+}: TaskTableProps) {
   const canUpdate = hasPermission(permissions, TASK_PERMISSIONS.UPDATE);
 
   const canDelete = hasPermission(permissions, TASK_PERMISSIONS.DELETE);
 
   const hasActions = canUpdate || canDelete;
 
-  const { updateProperty, getDisplayTask, isUpdating } = useTaskInlineUpdate({
-    canUpdate,
-    onRefresh,
-  });
+  const { save, updateProperty, getDisplayTask, isUpdating } = mutation;
 
+  const canAssign =
+    canUpdate && hasPermission(permissions, TASK_PERMISSIONS.ASSIGN);
   if (!tasks.length) {
     return (
       <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
@@ -67,7 +75,7 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] border-collapse text-sm">
+        <table className="w-full min-w-300 border-collapse text-sm">
           <thead className="border-b bg-muted/30">
             <tr className="divide-x">
               {[
@@ -76,6 +84,7 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
                 "Priority",
                 "Project",
                 "Assignee",
+                "Start Date",
                 "Due Date",
               ].map((label) => (
                 <th
@@ -105,21 +114,12 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
                   aria-busy={pending}
                   className="divide-x border-b last:border-0 transition-colors hover:bg-muted/20">
                   <td className="min-w-64 px-3 py-2.5">
-                    <TaskDetailModal
-                      taskId={task.id}
+                    <TaskInlineTitle
+                      task={task}
                       permissions={permissions}
-                      trigger={
-                        <button
-                          type="button"
-                          className="flex w-full items-start gap-2 text-left font-medium hover:underline">
-                          <FileText
-                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-
-                          <span className="break-words">{task.title}</span>
-                        </button>
-                      }
+                      canEdit={canUpdate}
+                      disabled={pending}
+                      onSave={(title) => save(originalTask, { title })}
                     />
 
                     <p className="ml-6 mt-1 text-xs text-muted-foreground">
@@ -157,26 +157,38 @@ export function TaskTable({ tasks, permissions, onRefresh }: TaskTableProps) {
                     </p>
                   </td>
 
-                  <td className="min-w-40 px-3 py-2.5">
-                    {task.assignee ? (
-                      <div className="flex items-center gap-2">
-                        <div
-                          aria-hidden="true"
-                          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
-                          {getInitials(task.assignee.name)}
-                        </div>
-
-                        <span className="text-xs">{task.assignee.name}</span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Unassigned
-                      </span>
-                    )}
+                  <td className="min-w-40 px-2 py-1.5">
+                    <TaskInlineAssignee
+                      task={task}
+                      options={assignees}
+                      canEdit={canAssign}
+                      disabled={pending}
+                      onChange={(assigneeId) =>
+                        void save(originalTask, {
+                          assigneeId,
+                        })
+                      }
+                    />
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">
-                    {task.dueDate ? formatDate(task.dueDate) : "—"}
+                  <td className="min-w-36 px-2 py-1.5">
+                    <TaskInlineDate
+                      task={task}
+                      property="startDate"
+                      canEdit={canUpdate}
+                      disabled={pending}
+                      onSave={(startDate) => save(originalTask, { startDate })}
+                    />
+                  </td>
+
+                  <td className="min-w-36 px-2 py-1.5">
+                    <TaskInlineDate
+                      task={task}
+                      property="dueDate"
+                      canEdit={canUpdate}
+                      disabled={pending}
+                      onSave={(dueDate) => save(originalTask, { dueDate })}
+                    />
                   </td>
 
                   {hasActions && (
