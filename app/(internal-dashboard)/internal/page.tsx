@@ -1,16 +1,24 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+
+import { requireInternalUser } from "@/app/lib/auth/require-internal-user";
+import { OverviewPageClient } from "./overview/overview-page-client";
 
 export const metadata: Metadata = {
   title: "Overview",
+  description: "Agency operations overview and business performance dashboard.",
 };
-export default function InternalDashboardPage() {
+
+export default async function InternalDashboardPage() {
+  const user = await requireInternalUser();
+
   return (
-    <div>
-      <h1 className="text-3xl font-bold text-foreground">Overview Agensi</h1>
-      <p className="mt-2 text-muted-foreground">
-        Selamat datang di pusat komando Agency Operations.
-      </p>
-      {/* Tambahkan Chart atau Ringkasan Lead di sini nanti */}
-    </div>
+    <OverviewPageClient
+      user={{
+        id: user.id,
+        name: user.name,
+        roles: user.roles,
+        permissions: user.permissions,
+      }}
+    />
   );
 }
