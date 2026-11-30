@@ -65,6 +65,7 @@ export function TaskToolbar({
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
           <Input
+            aria-label="Cari task atau task code"
             value={filters.search}
             onChange={(e) => updateFilter("search", e.target.value)}
             placeholder="Cari task atau task code..."
@@ -77,7 +78,7 @@ export function TaskToolbar({
           onValueChange={(value) =>
             updateFilter("status", value as TaskStatus | "ALL")
           }>
-          <SelectTrigger className="w-full xl:w-44">
+          <SelectTrigger aria-label="Filter Status" className="w-full xl:w-44">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
 
@@ -96,10 +97,11 @@ export function TaskToolbar({
           onValueChange={(value) =>
             updateFilter("priority", value as TaskPriority | "ALL")
           }>
-          <SelectTrigger className="w-full xl:w-40">
+          <SelectTrigger
+            aria-label="Filter Priority"
+            className="w-full xl:w-40">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
-
           <SelectContent>
             <SelectItem value="ALL">Semua Priority</SelectItem>
             <SelectItem value="LOW">Low</SelectItem>
@@ -113,7 +115,7 @@ export function TaskToolbar({
           onValueChange={(value) =>
             updateFilter("projectId", value === "ALL" ? "" : value)
           }>
-          <SelectTrigger className="w-full xl:w-52">
+          <SelectTrigger aria-label="Filter Project" className="w-full xl:w-52">
             <SelectValue placeholder="Project" />
           </SelectTrigger>
 
@@ -133,7 +135,9 @@ export function TaskToolbar({
           onValueChange={(value) =>
             updateFilter("assigneeId", value === "ALL" ? "" : value)
           }>
-          <SelectTrigger className="w-full xl:w-52">
+          <SelectTrigger
+            aria-label="Filter Assignee"
+            className="w-full xl:w-52">
             <SelectValue placeholder="Assignee" />
           </SelectTrigger>
 
@@ -159,7 +163,7 @@ export function TaskToolbar({
               sortOrder: sortOrder as TaskToolbarFilters["sortOrder"],
             });
           }}>
-          <SelectTrigger className="w-full xl:w-48">
+          <SelectTrigger aria-label="Urutkan Task" className="w-full xl:w-48">
             <SelectValue placeholder="Urutkan" />
           </SelectTrigger>
 
@@ -171,14 +175,14 @@ export function TaskToolbar({
             <SelectItem value="position:asc">Posisi Board</SelectItem>
           </SelectContent>
         </Select>
-
         <Button
           type="button"
           variant="outline"
           size="icon"
           onClick={onReset}
-          title="Reset filter">
-          <RotateCcw className="size-4" />
+          title="Reset filter"
+          aria-label="Reset filter">
+          <RotateCcw className="size-4" aria-hidden="true" />
         </Button>
       </div>
 
