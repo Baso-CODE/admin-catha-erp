@@ -4,6 +4,7 @@ import { projectService } from "@/app/services/project.service";
 
 import {
   taskService,
+  type TaskItem,
   type TaskListResponse,
   type TaskQuery,
 } from "@/app/services/task.service";
@@ -21,7 +22,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { CreateTaskModal } from "./components/create-task-modal";
-import { TaskBoard } from "./components/task-board";
+import { TaskBoardWorkspace } from "./components/task-board-workspace";
 import { TaskList } from "./components/task-list";
 import { TASK_PERMISSIONS } from "./components/task-permissions";
 import { TaskTable } from "./components/task-table";
@@ -32,6 +33,8 @@ import {
   type TaskViewMode,
 } from "./components/task-toolbar";
 
+import { TaskQuickCreate } from "./components/task-quick-create";
+import { useTaskInlineUpdate } from "./components/use-task-inline-update";
 import {
   DEFAULT_TASK_FILTERS,
   buildTaskWorkspaceUrl,
@@ -52,6 +55,7 @@ interface TasksClientProps {
 
 interface TaskRequestState {
   key: string;
+  revision: number;
   data: TaskListResponse | null;
   error: string | null;
 }
@@ -118,11 +122,19 @@ export function TasksClient({ permissions }: TasksClientProps) {
     ],
   );
 
-  const requestKey = JSON.stringify([query, refreshKey]);
+  const requestKey = JSON.stringify(query);
 
-  const loading = searchPending || result?.key !== requestKey;
+  const isBoard = view === "board";
 
-  const currentResult = loading ? null : result;
+  const loading =
+    !isBoard &&
+    (searchPending ||
+      result?.key !== requestKey ||
+      (result?.data === null && result?.revision !== refreshKey));
+
+  const refreshing = !isBoard && !loading && result?.revision !== refreshKey;
+
+  const currentResult = isBoard || loading ? null : result;
 
   const tasks = currentResult?.data?.data ?? [];
 
@@ -135,6 +147,46 @@ export function TasksClient({ permissions }: TasksClientProps) {
   const refreshTasks = () => {
     setRefreshKey((current) => current + 1);
   };
+
+  const mutation = useTaskInlineUpdate({
+    canUpdate: permissions.includes(TASK_PERMISSIONS.UPDATE),
+
+    canAssign: permissions.includes(TASK_PERMISSIONS.ASSIGN),
+
+    onRefresh: refreshTasks,
+
+    onCommitted: (updatedTask: TaskItem) => {
+      setResult((current) => {
+        if (!current?.data) {
+          return current;
+        }
+
+        return {
+          ...current,
+          data: {
+            ...current.data,
+
+            data: current.data.data.flatMap((task) => {
+              if (task.id !== updatedTask.id) {
+                return [task];
+              }
+
+              // Reassignment dapat mengubah access scope.
+              // Tunggu GET berikutnya menentukan apakah
+              // task masih boleh muncul dalam workspace.
+              if (
+                (task.assigneeId ?? null) !== (updatedTask.assigneeId ?? null)
+              ) {
+                return [];
+              }
+
+              return [updatedTask];
+            }),
+          },
+        };
+      });
+    },
+  });
 
   const navigateWorkspace = (next: TaskWorkspaceState, replace = false) => {
     const nextUrl = buildTaskWorkspaceUrl(
@@ -207,7 +259,7 @@ export function TasksClient({ permissions }: TasksClientProps) {
   }, [canReadProjects]);
 
   useEffect(() => {
-    if (searchPending) return;
+    if (isBoard || searchPending) return;
 
     let active = true;
 
@@ -218,6 +270,7 @@ export function TasksClient({ permissions }: TasksClientProps) {
 
         setResult({
           key: requestKey,
+          revision: refreshKey,
           data: response,
           error: null,
         });
@@ -227,6 +280,7 @@ export function TasksClient({ permissions }: TasksClientProps) {
 
         setResult({
           key: requestKey,
+          revision: refreshKey,
           data: null,
           error: error instanceof Error ? error.message : "Gagal memuat task.",
         });
@@ -235,7 +289,7 @@ export function TasksClient({ permissions }: TasksClientProps) {
     return () => {
       active = false;
     };
-  }, [query, requestKey, searchPending]);
+  }, [query, requestKey, refreshKey, searchPending, isBoard]);
 
   const handleFiltersChange = (nextFilters: TaskToolbarFilters) => {
     navigateWorkspace(
@@ -306,12 +360,12 @@ export function TasksClient({ permissions }: TasksClientProps) {
             type="button"
             variant="outline"
             size="icon"
-            disabled={loading}
+            disabled={loading || refreshing || mutation.hasPending}
             onClick={refreshTasks}
             aria-label="Refresh task"
             title="Refresh task">
             <RefreshCw
-              className={`size-4 ${loading ? "animate-spin" : ""}`}
+              className={`size-4 ${loading || refreshing ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
           </Button>
@@ -334,6 +388,12 @@ export function TasksClient({ permissions }: TasksClientProps) {
         onReset={handleResetFilters}
       />
 
+      {refreshing && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Menyinkronkan perubahan...
+        </p>
+      )}
+
       {isFilterLoading && (
         <p className="text-xs text-muted-foreground">
           Memuat pilihan filter...
@@ -346,23 +406,47 @@ export function TasksClient({ permissions }: TasksClientProps) {
         </p>
       )}
 
-      {!loading && !error && (
+      {!isBoard && !loading && !error && (
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {total} task ditemukan
           </p>
 
           <p className="text-xs text-muted-foreground">
-            {view === "board"
-              ? "Board View"
-              : view === "list"
-                ? "List View"
-                : "Table View"}
+            {view === "list" ? "List View" : "Table View"}
           </p>
         </div>
       )}
 
-      {loading ? (
+      {isBoard ? (
+        searchPending ? (
+          <div role="status" className="flex gap-4 overflow-hidden">
+            <span className="sr-only">Memuat Board</span>
+            {[1, 2, 3, 4, 5].map((item) => (
+              <div
+                key={item}
+                className="h-96 w-72 shrink-0 animate-pulse rounded-xl bg-muted"
+              />
+            ))}
+          </div>
+        ) : (
+          <TaskBoardWorkspace
+            key={JSON.stringify([
+              debouncedSearch,
+              filters.status,
+              filters.priority,
+              filters.projectId,
+              filters.assigneeId,
+            ])}
+            filters={filters}
+            search={debouncedSearch}
+            permissions={permissions}
+            refreshKey={refreshKey}
+            disabled={mutation.hasPending}
+            onRefresh={refreshTasks}
+          />
+        )
+      ) : loading ? (
         <div role="status" className="space-y-2 rounded-lg border p-4">
           <span className="sr-only">Memuat task</span>
 
@@ -406,13 +490,16 @@ export function TasksClient({ permissions }: TasksClientProps) {
         <TaskTable
           tasks={tasks}
           permissions={permissions}
+          assignees={assignees}
+          mutation={mutation}
           onRefresh={refreshTasks}
         />
-      ) : view === "list" ? (
+      ) : (
         <TaskList
           tasks={tasks}
           permissions={permissions}
-          onRefresh={refreshTasks}
+          assignees={assignees}
+          mutation={mutation}
         />
       ) : (
         <div className="space-y-3">
@@ -445,7 +532,27 @@ export function TasksClient({ permissions }: TasksClientProps) {
         </div>
       )}
 
-      {!loading && !error && total > 0 && (
+      {view === "table" &&
+        !loading &&
+        !error &&
+        permissions.includes(TASK_PERMISSIONS.CREATE) &&
+        !filters.search.trim() &&
+        !filters.assigneeId && (
+          <TaskQuickCreate
+            key={filters.projectId}
+            projectId={filters.projectId}
+            projectName={
+              projects.find((project) => project.value === filters.projectId)
+                ?.label ?? "Project terpilih"
+            }
+            status={filters.status === "ALL" ? "TODO" : filters.status}
+            priority={filters.priority === "ALL" ? "MEDIUM" : filters.priority}
+            disabled={mutation.hasPending || refreshing}
+            onSuccess={refreshTasks}
+          />
+        )}
+
+      {!isBoard && !loading && !error && total > 0 && (
         <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">{rangeLabel}</p>
 

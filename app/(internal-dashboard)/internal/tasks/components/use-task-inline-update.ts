@@ -11,16 +11,23 @@ import {
   type UpdateTaskPayload,
 } from "@/app/services/task.service";
 
-import { TASK_PRIORITY_META, TASK_STATUS_META } from "./task-property-badge";
+export type InlineTaskPatch = Pick<
+  UpdateTaskPayload,
+  "title" | "status" | "priority" | "assigneeId" | "startDate" | "dueDate"
+>;
 
 interface UseTaskInlineUpdateOptions {
   canUpdate: boolean;
+  canAssign: boolean;
   onRefresh: () => void;
+  onCommitted: (task: TaskItem) => void;
 }
 
 export function useTaskInlineUpdate({
   canUpdate,
+  canAssign,
   onRefresh,
+  onCommitted,
 }: UseTaskInlineUpdateOptions) {
   const locks = useRef(new Set<string>());
 
@@ -30,32 +37,32 @@ export function useTaskInlineUpdate({
     Record<string, Partial<TaskItem>>
   >({});
 
-  const updateProperty = async (
+  const save = async (
     task: TaskItem,
-    property: "status" | "priority",
-    value: TaskStatus | TaskPriority,
-  ) => {
-    if (!canUpdate || locks.current.has(task.id) || task[property] === value) {
-      return;
+    patch: InlineTaskPatch,
+  ): Promise<boolean> => {
+    if (!canUpdate || locks.current.has(task.id)) {
+      return false;
     }
 
-    let payload: UpdateTaskPayload;
+    if (patch.assigneeId !== undefined && !canAssign) {
+      toast.error("Anda tidak memiliki izin untuk mengubah assignee.");
 
-    if (property === "status") {
-      if (!Object.prototype.hasOwnProperty.call(TASK_STATUS_META, value)) {
-        return;
+      return false;
+    }
+
+    if (patch.title !== undefined) {
+      const title = patch.title.trim();
+
+      if (title.length < 2 || title.length > 200) {
+        toast.error("Judul task harus memiliki 2 hingga 200 karakter.");
+
+        return false;
       }
 
-      payload = {
-        status: value as TaskStatus,
-      };
-    } else {
-      if (!Object.prototype.hasOwnProperty.call(TASK_PRIORITY_META, value)) {
-        return;
-      }
-
-      payload = {
-        priority: value as TaskPriority,
+      patch = {
+        ...patch,
+        title,
       };
     }
 
@@ -63,17 +70,23 @@ export function useTaskInlineUpdate({
 
     setPendingIds((current) => new Set(current).add(task.id));
 
-    setOptimistic((current) => ({
-      ...current,
-      [task.id]: payload,
-    }));
+    // Assignment menunggu response server agar
+    // assigneeId dan relasi assignee tetap konsisten.
+    if (patch.assigneeId === undefined) {
+      setOptimistic((current) => ({
+        ...current,
+        [task.id]: patch,
+      }));
+    }
 
     try {
-      await taskService.updateTask(task.id, payload);
+      const updated = await taskService.updateTask(task.id, patch);
+
+      onCommitted(updated);
 
       toast.success("Task berhasil diperbarui.");
 
-      onRefresh();
+      return true;
     } catch (error) {
       toast.error("Gagal memperbarui task.", {
         description:
@@ -81,6 +94,8 @@ export function useTaskInlineUpdate({
             ? error.message
             : "Terjadi kesalahan pada server.",
       });
+
+      return false;
     } finally {
       locks.current.delete(task.id);
 
@@ -95,7 +110,27 @@ export function useTaskInlineUpdate({
         delete next[task.id];
         return next;
       });
+
+      onRefresh();
     }
+  };
+
+  const updateProperty = (
+    task: TaskItem,
+    property: "status" | "priority",
+    value: TaskStatus | TaskPriority,
+  ) => {
+    if (task[property] === value) {
+      return Promise.resolve(true);
+    }
+
+    return property === "status"
+      ? save(task, {
+          status: value as TaskStatus,
+        })
+      : save(task, {
+          priority: value as TaskPriority,
+        });
   };
 
   function getDisplayTask(task: TaskItem): TaskItem {
@@ -106,8 +141,12 @@ export function useTaskInlineUpdate({
   }
 
   return {
+    save,
     updateProperty,
     getDisplayTask,
+    hasPending: pendingIds.size > 0,
     isUpdating: (taskId: string) => pendingIds.has(taskId),
   };
 }
+
+export type TaskInlineMutation = ReturnType<typeof useTaskInlineUpdate>;

@@ -2,27 +2,39 @@
 
 import type { TaskItem } from "@/app/services/task.service";
 
-import { CalendarDays, FileText, UserRound } from "lucide-react";
+import { TaskInlineTitle } from "./task-inline-title";
 
-import { TaskDetailModal } from "./task-detail-modal";
+import {
+  TaskInlineAssignee,
+  type TaskAssigneeOption,
+} from "./task-inline-assignee";
+
+import { TaskInlineDate } from "./task-inline-date";
 import { TaskInlineProperty } from "./task-inline-property";
-import { useTaskInlineUpdate } from "./use-task-inline-update";
+
+import type { TaskInlineMutation } from "./use-task-inline-update";
 
 import { hasPermission, TASK_PERMISSIONS } from "./task-permissions";
 
 interface TaskListProps {
   tasks: TaskItem[];
   permissions: string[];
-  onRefresh: () => void;
+  assignees: TaskAssigneeOption[];
+  mutation: TaskInlineMutation;
 }
 
-export function TaskList({ tasks, permissions, onRefresh }: TaskListProps) {
+export function TaskList({
+  tasks,
+  permissions,
+  assignees,
+  mutation,
+}: TaskListProps) {
   const canUpdate = hasPermission(permissions, TASK_PERMISSIONS.UPDATE);
 
-  const { updateProperty, getDisplayTask, isUpdating } = useTaskInlineUpdate({
-    canUpdate,
-    onRefresh,
-  });
+  const canAssign =
+    canUpdate && hasPermission(permissions, TASK_PERMISSIONS.ASSIGN);
+
+  const { save, updateProperty, getDisplayTask, isUpdating } = mutation;
 
   return (
     <div className="divide-y overflow-hidden rounded-lg border bg-card">
@@ -34,70 +46,106 @@ export function TaskList({ tasks, permissions, onRefresh }: TaskListProps) {
           <div
             key={task.id}
             aria-busy={pending}
-            className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">
-              <TaskDetailModal
-                taskId={task.id}
+            className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-muted/20">
+            <div className="min-w-0">
+              <TaskInlineTitle
+                task={task}
                 permissions={permissions}
-                trigger={
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 text-left text-sm font-medium hover:underline">
-                    <FileText
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-
-                    <span className="break-words">{task.title}</span>
-                  </button>
-                }
+                canEdit={canUpdate}
+                disabled={pending}
+                onSave={(title) => save(originalTask, { title })}
               />
 
               <div className="ml-6 mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>{task.taskCode}</span>
+
                 <span>{task.project?.name ?? "—"}</span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <TaskInlineProperty
-                task={task}
-                property="status"
-                canEdit={canUpdate}
-                disabled={pending}
-                onChange={(property, value) =>
-                  void updateProperty(originalTask, property, value)
-                }
-              />
+            <div className="ml-6 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              <div>
+                <p className="px-1 text-[10px] text-muted-foreground">Status</p>
 
-              <TaskInlineProperty
-                task={task}
-                property="priority"
-                canEdit={canUpdate}
-                disabled={pending}
-                onChange={(property, value) =>
-                  void updateProperty(originalTask, property, value)
-                }
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground lg:w-60">
-              <div className="flex items-center gap-1.5">
-                <UserRound className="size-3.5" aria-hidden="true" />
-
-                <span>{task.assignee?.name ?? "Unassigned"}</span>
+                <TaskInlineProperty
+                  task={task}
+                  property="status"
+                  canEdit={canUpdate}
+                  disabled={pending}
+                  onChange={(property, value) =>
+                    void updateProperty(originalTask, property, value)
+                  }
+                />
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <CalendarDays className="size-3.5" aria-hidden="true" />
+              <div>
+                <p className="px-1 text-[10px] text-muted-foreground">
+                  Priority
+                </p>
 
-                <span>
-                  {task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString("id-ID", {
-                        timeZone: "Asia/Jakarta",
-                      })
-                    : "—"}
-                </span>
+                <TaskInlineProperty
+                  task={task}
+                  property="priority"
+                  canEdit={canUpdate}
+                  disabled={pending}
+                  onChange={(property, value) =>
+                    void updateProperty(originalTask, property, value)
+                  }
+                />
+              </div>
+
+              <div>
+                <p className="px-1 text-[10px] text-muted-foreground">
+                  Assignee
+                </p>
+
+                <TaskInlineAssignee
+                  task={task}
+                  options={assignees}
+                  canEdit={canAssign}
+                  disabled={pending}
+                  onChange={(assigneeId) =>
+                    void save(originalTask, {
+                      assigneeId,
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <p className="px-1 text-[10px] text-muted-foreground">
+                  Start Date
+                </p>
+
+                <TaskInlineDate
+                  task={task}
+                  property="startDate"
+                  canEdit={canUpdate}
+                  disabled={pending}
+                  onSave={(startDate) =>
+                    save(originalTask, {
+                      startDate,
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <p className="px-1 text-[10px] text-muted-foreground">
+                  Due Date
+                </p>
+
+                <TaskInlineDate
+                  task={task}
+                  property="dueDate"
+                  canEdit={canUpdate}
+                  disabled={pending}
+                  onSave={(dueDate) =>
+                    save(originalTask, {
+                      dueDate,
+                    })
+                  }
+                />
               </div>
             </div>
           </div>
