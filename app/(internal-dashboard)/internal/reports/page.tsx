@@ -3,9 +3,8 @@ import { BarChart3, FolderKanban, TrendingUp, Users } from "lucide-react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-
 export const metadata: Metadata = {
-  title: "Reportig & Analytics",
+  title: "Reporting & Analytics",
 };
 
 export default async function ReportsPage() {
