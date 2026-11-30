@@ -1,8 +1,10 @@
 "use client";
 
-import { TaskPriority, TaskStatus } from "@/app/services/task.service";
+import type { TaskPriority, TaskStatus } from "@/app/services/task.service";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import {
   Select,
   SelectContent,
@@ -10,9 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LayoutGrid, List, RotateCcw, Search } from "lucide-react";
 
-export type TaskViewMode = "table" | "board";
+import { LayoutGrid, List, RotateCcw, Search, Table2 } from "lucide-react";
+
+export type TaskViewMode = "table" | "board" | "list";
 
 export interface TaskToolbarFilters {
   search: string;
@@ -39,6 +42,24 @@ interface TaskToolbarProps {
   onReset: () => void;
 }
 
+const VIEWS = [
+  {
+    value: "table",
+    label: "Table",
+    icon: Table2,
+  },
+  {
+    value: "board",
+    label: "Board",
+    icon: LayoutGrid,
+  },
+  {
+    value: "list",
+    label: "List",
+    icon: List,
+  },
+] as const;
+
 export function TaskToolbar({
   view,
   filters,
@@ -59,26 +80,45 @@ export function TaskToolbar({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-lg border p-4 xl:flex-row xl:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div className="min-w-0 space-y-3">
+      <div className="border-b">
+        <div
+          role="group"
+          aria-label="Task view"
+          className="flex items-center gap-1 overflow-x-auto">
+          {VIEWS.map((item) => {
+            const Icon = item.icon;
+            const isActive = view === item.value;
 
-          <Input
-            aria-label="Cari task atau task code"
-            value={filters.search}
-            onChange={(e) => updateFilter("search", e.target.value)}
-            placeholder="Cari task atau task code..."
-            className="pl-9"
-          />
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => onViewChange(item.value)}
+                className={`relative flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isActive
+                    ? "border-foreground font-semibold text-foreground"
+                    : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}>
+                <Icon className="size-4" aria-hidden="true" />
+
+                {item.label}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={filters.status}
           onValueChange={(value) =>
             updateFilter("status", value as TaskStatus | "ALL")
           }>
-          <SelectTrigger aria-label="Filter Status" className="w-full xl:w-44">
+          <SelectTrigger
+            aria-label="Filter Status"
+            className="h-8 w-full sm:w-36">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
 
@@ -99,9 +139,10 @@ export function TaskToolbar({
           }>
           <SelectTrigger
             aria-label="Filter Priority"
-            className="w-full xl:w-40">
+            className="h-8 w-full sm:w-36">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
+
           <SelectContent>
             <SelectItem value="ALL">Semua Priority</SelectItem>
             <SelectItem value="LOW">Low</SelectItem>
@@ -115,7 +156,9 @@ export function TaskToolbar({
           onValueChange={(value) =>
             updateFilter("projectId", value === "ALL" ? "" : value)
           }>
-          <SelectTrigger aria-label="Filter Project" className="w-full xl:w-52">
+          <SelectTrigger
+            aria-label="Filter Project"
+            className="h-8 w-full sm:w-44">
             <SelectValue placeholder="Project" />
           </SelectTrigger>
 
@@ -137,7 +180,7 @@ export function TaskToolbar({
           }>
           <SelectTrigger
             aria-label="Filter Assignee"
-            className="w-full xl:w-52">
+            className="h-8 w-full sm:w-44">
             <SelectValue placeholder="Assignee" />
           </SelectTrigger>
 
@@ -152,57 +195,61 @@ export function TaskToolbar({
           </SelectContent>
         </Select>
 
-        <Select
-          value={`${filters.sortBy}:${filters.sortOrder}`}
-          onValueChange={(value) => {
-            const [sortBy, sortOrder] = value.split(":");
+        {view !== "board" && (
+          <Select
+            value={`${filters.sortBy}:${filters.sortOrder}`}
+            onValueChange={(value) => {
+              const [sortBy, sortOrder] = value.split(":");
 
-            onFiltersChange({
-              ...filters,
-              sortBy: sortBy as TaskToolbarFilters["sortBy"],
-              sortOrder: sortOrder as TaskToolbarFilters["sortOrder"],
-            });
-          }}>
-          <SelectTrigger aria-label="Urutkan Task" className="w-full xl:w-48">
-            <SelectValue placeholder="Urutkan" />
-          </SelectTrigger>
+              onFiltersChange({
+                ...filters,
+                sortBy: sortBy as TaskToolbarFilters["sortBy"],
+                sortOrder: sortOrder as TaskToolbarFilters["sortOrder"],
+              });
+            }}>
+            <SelectTrigger
+              aria-label="Urutkan Task"
+              className="h-8 w-full sm:w-40">
+              <SelectValue placeholder="Urutkan" />
+            </SelectTrigger>
 
-          <SelectContent>
-            <SelectItem value="createdAt:desc">Terbaru</SelectItem>
-            <SelectItem value="createdAt:asc">Terlama</SelectItem>
-            <SelectItem value="dueDate:asc">Deadline Terdekat</SelectItem>
-            <SelectItem value="dueDate:desc">Deadline Terjauh</SelectItem>
-            <SelectItem value="position:asc">Posisi Board</SelectItem>
-          </SelectContent>
-        </Select>
+            <SelectContent>
+              <SelectItem value="createdAt:desc">Terbaru</SelectItem>
+
+              <SelectItem value="createdAt:asc">Terlama</SelectItem>
+
+              <SelectItem value="dueDate:asc">Deadline Terdekat</SelectItem>
+
+              <SelectItem value="dueDate:desc">Deadline Terjauh</SelectItem>
+
+              <SelectItem value="position:asc">Posisi Board</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+
+        <div className="relative min-w-36 flex-1">
+          <Search
+            className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+
+          <Input
+            aria-label="Cari task atau task code"
+            value={filters.search}
+            onChange={(event) => updateFilter("search", event.target.value)}
+            placeholder="Cari task..."
+            className="h-8 pl-8 text-sm"
+          />
+        </div>
+
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon"
           onClick={onReset}
           title="Reset filter"
           aria-label="Reset filter">
           <RotateCcw className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "table" ? "default" : "outline"}
-          onClick={() => onViewChange("table")}>
-          <List className="mr-2 size-4" />
-          Table
-        </Button>
-
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "board" ? "default" : "outline"}
-          onClick={() => onViewChange("board")}>
-          <LayoutGrid className="mr-2 size-4" />
-          Board
         </Button>
       </div>
     </div>
