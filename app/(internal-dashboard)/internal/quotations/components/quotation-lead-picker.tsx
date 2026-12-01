@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { leadService, type LeadListItem } from "@/app/services/crm/lead.service";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,7 @@ type LeadResult = {
   error?: string;
 };
 
-export function QuotationLeadPicker({ onSuccess }: { onSuccess: () => void }) {
+export function QuotationLeadPicker({ onSuccess, canCreatePriced = false }: { onSuccess: () => void; canCreatePriced?: boolean }) {
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -89,7 +91,7 @@ export function QuotationLeadPicker({ onSuccess }: { onSuccess: () => void }) {
                 <p className="text-sm font-medium">{selected.company}</p>
                 <p className="text-xs text-muted-foreground">{selected.leadCode} · {selected.pic}</p>
               </div>
-              <CreateQuotationModal key={selected.id} leadId={selected.id} onSuccess={onSuccess} />
+              <div className="flex flex-wrap gap-2">{canCreatePriced && <Button asChild><Link href={`/internal/quotations/new?leadId=${encodeURIComponent(selected.id)}`}>Buat Quotation Paket</Link></Button>}<CreateQuotationModal key={selected.id} leadId={selected.id} onSuccess={onSuccess} /></div>
             </div>
           )}
         </>

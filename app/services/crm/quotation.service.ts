@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import type { PricingDocument } from "./quotation-pricing.service";
 
 export interface QuotationServiceLine {
   id: string;
@@ -32,6 +33,7 @@ export interface QuotationServiceOption {
   } | null;
 }
 export interface QuotationItem {
+  pricingDocument?: PricingDocument | null;
   id: string;
   quotationNo: string;
   version: string;

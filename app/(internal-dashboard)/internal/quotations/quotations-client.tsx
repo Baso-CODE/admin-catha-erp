@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { EditQuotationModal } from "../crm/[id]/components/edit-quotation-modal";
 import { QuotationDetailModal } from "../crm/[id]/components/quotation-detail-modal";
+import { quotationAmountLabel } from "./components/pricing-utils";
 import { QuotationLeadPicker } from "./components/quotation-lead-picker";
 
 const LIMIT = 10;
@@ -110,7 +111,7 @@ export function QuotationsClient({ permissions }: { permissions: string[] }) {
         </div>
       </div>
       {canCreate && !canReadLead && <p className="rounded-md border p-3 text-xs text-muted-foreground">Pemilihan lead pada halaman ini memerlukan permission crm.lead.read. Hubungi administrator jika akses tersebut diperlukan.</p>}
-      {canCreate && canReadLead && showCreate && <QuotationLeadPicker onSuccess={created} />}
+      {canCreate && canReadLead && showCreate && <QuotationLeadPicker onSuccess={created} canCreatePriced={canUpdate} />}
       <section className="w-full min-w-0 max-w-full space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Daftar quotation">
         <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(draft.trim()); refresh(); }}>
           <div className="relative min-w-0 flex-1 basis-44">
@@ -141,13 +142,18 @@ export function QuotationsClient({ permissions }: { permissions: string[] }) {
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 align-top">{formatDate(quote.createdAt)}</td>
                       <td className="px-3 py-3 align-top"><Badge variant="outline">{quote.serviceItems?.length ?? 0} Services</Badge></td>
-                      <td className="whitespace-nowrap px-3 py-3 align-top font-medium tabular-nums">{money(quote.amount)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 align-top font-medium tabular-nums">{quote.pricingDocument ? quotationAmountLabel(quote) : money(quote.amount)}</td>
                       <td className="px-3 py-3 align-top"><StatusBadge status={quote.status} /></td>
                       <td className="px-3 py-3 align-top tabular-nums">{quote._count?.contracts ?? "—"}</td>
                       <td className="w-44 px-2 py-2 align-top">
                         <div className="flex flex-col items-stretch gap-1">
-                          <QuotationDetailModal quotation={quote} />
-                          {canUpdate && <EditQuotationModal quotation={quote} onSuccess={refresh} />}
+                          {quote.pricingDocument ? (
+                            <Button asChild variant="ghost" size="sm" className="justify-start"><Link href={`/internal/quotations/${encodeURIComponent(quote.id)}`}>Detail & Packages</Link></Button>
+                          ) : (
+                            <><QuotationDetailModal quotation={quote} />
+                            {canUpdate && <EditQuotationModal quotation={quote} onSuccess={refresh} />}
+                            {canUpdate && quote.status === "DRAFT" && quote._count?.contracts === 0 && <Button asChild variant="ghost" size="sm" className="justify-start"><Link href={`/internal/quotations/${encodeURIComponent(quote.id)}`}>Configure Packages</Link></Button>}</>
+                          )}
                           {canDelete && quote.status === "DRAFT" && quote._count?.contracts === 0 && <Button type="button" variant="ghost" size="sm" className="justify-start text-destructive" onClick={() => setDeleteTarget(quote)}><Trash2 className="size-4" />Hapus Quotation</Button>}
                         </div>
                       </td>

@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { quotationAmountLabel } from "../../../quotations/components/pricing-utils";
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -191,7 +194,7 @@ export function QuotationTable({
         <PermissionGuard
           permissions={permissions}
           required="crm.quotation.create">
-          <CreateQuotationModal leadId={leadId} onSuccess={handleRefresh} />
+          <div className="flex flex-wrap gap-2">{["crm.quotation.read", "crm.quotation.update", "crm.lead.read"].every(p => permissions.includes(p)) && <Button asChild><Link href={`/internal/quotations/new?leadId=${encodeURIComponent(leadId)}`}>Buat Quotation Paket</Link></Button>}<CreateQuotationModal leadId={leadId} onSuccess={handleRefresh} /></div>
         </PermissionGuard>
       </CardHeader>
 
@@ -267,7 +270,7 @@ export function QuotationTable({
                     </TableCell>
 
                     <TableCell className="font-medium">
-                      {formatCurrency(quotation.amount)}
+                      {quotation.pricingDocument ? quotationAmountLabel(quotation) : formatCurrency(quotation.amount)}
                     </TableCell>
 
                     <TableCell>{getStatusBadge(quotation.status)}</TableCell>
@@ -288,16 +291,7 @@ export function QuotationTable({
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end">
-                          <QuotationDetailModal quotation={quotation} />
-
-                          <PermissionGuard
-                            permissions={permissions}
-                            required="crm.quotation.update">
-                            <EditQuotationModal
-                              quotation={quotation}
-                              onSuccess={handleRefresh}
-                            />
-                          </PermissionGuard>
+                          {quotation.pricingDocument ? <Button asChild variant="ghost" size="sm" className="w-full justify-start"><Link href={`/internal/quotations/${encodeURIComponent(quotation.id)}`}>Detail & Packages</Link></Button> : <><QuotationDetailModal quotation={quotation} /><PermissionGuard permissions={permissions} required="crm.quotation.update"><EditQuotationModal quotation={quotation} onSuccess={handleRefresh} />{quotation.status === "DRAFT" && quotation._count?.contracts === 0 && permissions.includes("crm.quotation.read") && <Button asChild variant="ghost" size="sm" className="w-full justify-start"><Link href={`/internal/quotations/${encodeURIComponent(quotation.id)}`}>Configure Packages</Link></Button>}</PermissionGuard></>}
 
                           <PermissionGuard
                             permissions={permissions}
