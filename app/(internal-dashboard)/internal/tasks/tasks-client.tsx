@@ -51,6 +51,7 @@ interface SelectOption {
 
 interface TasksClientProps {
   permissions: string[];
+  userId: string;
 }
 
 interface TaskRequestState {
@@ -60,7 +61,7 @@ interface TaskRequestState {
   error: string | null;
 }
 
-export function TasksClient({ permissions }: TasksClientProps) {
+export function TasksClient({ permissions, userId }: TasksClientProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlQuery = searchParams.toString();
@@ -469,6 +470,17 @@ export function TasksClient({ permissions }: TasksClientProps) {
             Coba lagi
           </Button>
         </div>
+      ) : view === "table" ? (
+        <TaskTable
+          key={userId}
+          userId={userId}
+          onFirstPage={page > 1 ? () => changePage(1) : undefined}
+          tasks={tasks}
+          permissions={permissions}
+          assignees={assignees}
+          mutation={mutation}
+          onRefresh={refreshTasks}
+        />
       ) : tasks.length === 0 ? (
         <div className="rounded-lg border border-dashed p-12 text-center">
           <h3 className="font-medium">Task tidak ditemukan</h3>
@@ -486,14 +498,6 @@ export function TasksClient({ permissions }: TasksClientProps) {
             </Button>
           )}
         </div>
-      ) : view === "table" ? (
-        <TaskTable
-          tasks={tasks}
-          permissions={permissions}
-          assignees={assignees}
-          mutation={mutation}
-          onRefresh={refreshTasks}
-        />
       ) : (
         <TaskList
           tasks={tasks}

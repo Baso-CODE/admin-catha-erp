@@ -1,8 +1,7 @@
+import { requireInternalUser } from "@/app/lib/auth/require-internal-user";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-
-import { requireInternalUser } from "@/app/lib/auth/require-internal-user";
 import { TasksClient } from "./tasks-client";
 
 export const metadata: Metadata = {
@@ -12,10 +11,7 @@ export const metadata: Metadata = {
 
 export default async function TasksPage() {
   const user = await requireInternalUser();
-
-  if (!user.permissions.includes("task.read")) {
-    redirect("/internal");
-  }
+  if (!user.permissions.includes("task.read")) redirect("/internal");
 
   return (
     <Suspense
@@ -24,12 +20,11 @@ export default async function TasksPage() {
           <p className="text-sm text-muted-foreground">
             Memuat Task Workspace...
           </p>
-
           <div className="h-12 animate-pulse rounded-lg bg-muted" />
           <div className="h-80 animate-pulse rounded-lg bg-muted" />
         </div>
       }>
-      <TasksClient permissions={user.permissions} />
+      <TasksClient permissions={user.permissions} userId={user.id} />
     </Suspense>
   );
 }
