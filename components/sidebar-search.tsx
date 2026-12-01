@@ -91,6 +91,12 @@ export function SidebarSearch({
       permission: "crm.lead.read",
     },
     {
+      title: "Quotations",
+      url: "/internal/quotations",
+      icon: <ReceiptText className="mr-2 size-4 text-primary" />,
+      permission: "crm.quotation.read",
+    },
+    {
       title: "Clients & Contracts",
       url: "/internal/clients",
       icon: <Building2 className="mr-2 size-4 text-primary" />,
