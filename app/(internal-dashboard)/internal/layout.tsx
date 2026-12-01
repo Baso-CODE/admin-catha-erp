@@ -11,30 +11,32 @@ export default async function InternalLayout({
   const user = await requireInternalUser();
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+    <SidebarProvider className="min-w-0 max-w-full">
+      <div className="flex min-h-screen w-full min-w-0 max-w-full bg-background">
         <AppSidebar permissions={user.permissions} />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger />
+        <div className="flex w-0 min-w-0 flex-1 flex-col">
+          <header className="flex h-16 w-full min-w-0 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <SidebarTrigger className="shrink-0" />
 
-              <span className="text-sm font-medium text-muted-foreground">
+              <span className="truncate text-sm font-medium text-muted-foreground">
                 Agency Operations Dashboard
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               <NotificationBell />
 
-              <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              <span className="inline-flex max-w-40 items-center truncate rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                 Role: {user.roles.join(", ")}
               </span>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
+          <main className="w-full min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+            {children}
+          </main>
         </div>
       </div>
     </SidebarProvider>

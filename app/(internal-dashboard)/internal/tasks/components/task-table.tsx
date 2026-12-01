@@ -1,5 +1,6 @@
 "use client";
 
+import type { BulkTaskAction } from "@/app/services/task-bulk.service";
 import type { TaskItem } from "@/app/services/task.service";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskModal } from "./edit-task-modal";
+import { TaskBulkToolbar } from "./task-bulk-toolbar";
 import {
   TaskInlineAssignee,
   type TaskAssigneeOption,
@@ -38,6 +40,9 @@ interface TaskTableProps {
   onRefresh: () => void;
   userId: string;
   onFirstPage?: () => void;
+  selectionKey: string;
+  bulkDisabled: boolean;
+  onBulk: (tasks: TaskItem[], action: BulkTaskAction) => Promise<void>;
 }
 
 function formatDate(value: string) {
@@ -147,6 +152,9 @@ export function TaskTable({
   onRefresh,
   userId,
   onFirstPage,
+  selectionKey,
+  bulkDisabled,
+  onBulk,
 }: TaskTableProps) {
   const controller = useTaskTablePreferences(userId);
   const { preferences, ready, resizeColumn } = controller;
@@ -165,9 +173,38 @@ export function TaskTable({
     canUpdate && hasPermission(permissions, TASK_PERMISSIONS.ASSIGN);
   const hasActions = canUpdate || canDelete;
   const { save, updateProperty, getDisplayTask, isUpdating } = mutation;
+  const [selection, setSelection] = useState<{ key: string; ids: string[] }>({
+    key: "",
+    ids: [],
+  });
+  const canSelect = canUpdate || canDelete;
+  const selectionDisabled = bulkDisabled || mutation.hasPending;
+  const selectedIds = selection.key === selectionKey ? selection.ids : [];
+  const selectedTasks = canSelect
+    ? tasks.filter((task) => selectedIds.includes(task.id))
+    : [];
+  const allSelected = tasks.length > 0 && selectedTasks.length === tasks.length;
+  const someSelected = selectedTasks.length > 0 && !allSelected;
+  function selectRow(id: string, checked: boolean) {
+    if (selectionDisabled || !canSelect) return;
+    setSelection((current) => {
+      const ids =
+        current.key === selectionKey
+          ? current.ids.filter((value) =>
+              tasks.some((task) => task.id === value),
+            )
+          : [];
+      return {
+        key: selectionKey,
+        ids: checked
+          ? [...new Set([...ids, id])]
+          : ids.filter((value) => value !== id),
+      };
+    });
+  }
   const totalWidth = visible.reduce(
     (sum, id) => sum + widthOf(id),
-    hasActions ? 56 : 0,
+    (hasActions ? 56 : 0) + (canSelect ? 44 : 0),
   );
 
   function renderCell(
@@ -254,11 +291,24 @@ export function TaskTable({
   }
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="w-full min-w-0 max-w-full space-y-2">
       <TaskTableProperties controller={controller} />
-      <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+      {canSelect && selectedTasks.length > 0 && (
+        <TaskBulkToolbar
+          key={selectionKey}
+          selected={selectedTasks}
+          assignees={assignees}
+          canUpdate={canUpdate}
+          canAssign={canAssign}
+          canDelete={canDelete}
+          disabled={selectionDisabled}
+          onClear={() => setSelection({ key: selectionKey, ids: [] })}
+          onExecute={onBulk}
+        />
+      )}
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-lg border bg-card">
         <div
-          className="overflow-x-auto"
+          className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain"
           role="region"
           aria-label="Database task"
           tabIndex={0}>
@@ -266,6 +316,7 @@ export function TaskTable({
             className="table-fixed border-collapse text-sm"
             style={{ width: totalWidth }}>
             <colgroup>
+              {canSelect && <col style={{ width: 44 }} />}
               {visible.map((id) => (
                 <col key={id} style={{ width: widthOf(id) }} />
               ))}
@@ -273,6 +324,28 @@ export function TaskTable({
             </colgroup>
             <thead className="border-b bg-muted/30">
               <tr className="divide-x">
+                {canSelect && (
+                  <th scope="col" className="px-2 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Pilih semua task pada halaman ini"
+                      className="size-4 accent-primary"
+                      checked={allSelected}
+                      ref={(node) => {
+                        if (node) node.indeterminate = someSelected;
+                      }}
+                      disabled={selectionDisabled || tasks.length === 0}
+                      onChange={(event) =>
+                        setSelection({
+                          key: selectionKey,
+                          ids: event.target.checked
+                            ? tasks.map((task) => task.id)
+                            : [],
+                        })
+                      }
+                    />
+                  </th>
+                )}
                 {visible.map((id) => (
                   <th
                     key={id}
@@ -305,11 +378,26 @@ export function TaskTable({
               {tasks.map((originalTask) => {
                 const task = getDisplayTask(originalTask);
                 const pending = isUpdating(task.id);
+                const isSelected = canSelect && selectedIds.includes(task.id);
                 return (
                   <tr
                     key={task.id}
                     aria-busy={pending}
-                    className="divide-x border-b last:border-0 transition-colors hover:bg-muted/20">
+                    className={`divide-x border-b last:border-0 transition-colors hover:bg-muted/20 ${isSelected ? "bg-primary/10" : ""}`}>
+                    {canSelect && (
+                      <td className="px-2 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Pilih task ${task.taskCode}: ${task.title}`}
+                          className="size-4 accent-primary"
+                          checked={isSelected}
+                          disabled={selectionDisabled || pending}
+                          onChange={(event) =>
+                            selectRow(task.id, event.target.checked)
+                          }
+                        />
+                      </td>
+                    )}
                     {visible.map((id) => (
                       <td
                         key={id}
@@ -379,7 +467,9 @@ export function TaskTable({
               {tasks.length === 0 && (
                 <tr>
                   <td
-                    colSpan={visible.length + Number(hasActions)}
+                    colSpan={
+                      visible.length + Number(hasActions) + Number(canSelect)
+                    }
                     className="p-8 text-center">
                     <p className="text-sm font-medium">Task tidak ditemukan</p>
                     <p className="mt-1 text-xs text-muted-foreground">

@@ -17,7 +17,12 @@ import { useDebounce } from "@/hooks/useDebounce";
 
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  taskBulkService,
+  type BulkTaskAction,
+  type BulkTaskResult,
+} from "@/app/services/task-bulk.service";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -78,6 +83,13 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const searchPending = debouncedSearch !== filters.search.trim();
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const bulkLock = useRef(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkReport, setBulkReport] = useState<{
+    result: BulkTaskResult;
+    labels: Record<string, string>;
+  } | null>(null);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   const [result, setResult] = useState<TaskRequestState | null>(null);
 
@@ -188,6 +200,67 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       });
     },
   });
+
+  async function executeBulk(selected: TaskItem[], action: BulkTaskAction) {
+    if (
+      bulkLock.current ||
+      mutation.hasPending ||
+      refreshing ||
+      loading ||
+      error ||
+      view !== "table" ||
+      selected.length < 1 ||
+      selected.length > PAGE_SIZE
+    )
+      return;
+    const required =
+      action.action === "delete"
+        ? [TASK_PERMISSIONS.DELETE]
+        : action.action === "assignee"
+          ? [TASK_PERMISSIONS.UPDATE, TASK_PERMISSIONS.ASSIGN]
+          : [TASK_PERMISSIONS.UPDATE];
+    if (!required.every((permission) => permissions.includes(permission)))
+      return;
+    if (
+      !selected.every((target) =>
+        tasks.some(
+          (task) =>
+            task.id === target.id && task.updatedAt === target.updatedAt,
+        ),
+      )
+    ) {
+      setBulkError("Pilihan task telah berubah. Muat ulang dan pilih kembali.");
+      return;
+    }
+    bulkLock.current = true;
+    setBulkBusy(true);
+    setBulkReport(null);
+    setBulkError(null);
+    const labels = Object.fromEntries(
+      selected.map((task) => [
+        task.id.toLowerCase(),
+        `${task.taskCode} · ${task.title}`,
+      ]),
+    );
+    try {
+      const result = await taskBulkService.execute(
+        selected.map(({ id, updatedAt }) => ({ id, updatedAt })),
+        action,
+      );
+      setBulkReport({ result, labels });
+    } catch {
+      // A network error does not prove that the server rolled back the batch.
+      setBulkError(
+        "Hasil bulk belum dapat dipastikan. Data dimuat ulang; periksa hasil sebelum mengulangi aksi.",
+      );
+    } finally {
+      // Discard stale rows, especially after reassignment or deletion.
+      setResult(null);
+      refreshTasks();
+      bulkLock.current = false;
+      setBulkBusy(false);
+    }
+  }
 
   const navigateWorkspace = (next: TaskWorkspaceState, replace = false) => {
     const nextUrl = buildTaskWorkspaceUrl(
@@ -340,226 +413,310 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         )} dari ${total} task`;
 
   return (
-    <div className="min-w-0 space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            Agency Workspace
-          </p>
-
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-            Task Management
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kelola pekerjaan, deadline, dan workflow tim.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={loading || refreshing || mutation.hasPending}
-            onClick={refreshTasks}
-            aria-label="Refresh task"
-            title="Refresh task">
-            <RefreshCw
-              className={`size-4 ${loading || refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-          </Button>
-
-          <PermissionGuard
-            permissions={permissions}
-            required={TASK_PERMISSIONS.CREATE}>
-            <CreateTaskModal onSuccess={refreshTasks} />
-          </PermissionGuard>
-        </div>
-      </div>
-
-      <TaskToolbar
-        view={view}
-        filters={filters}
-        projects={projects}
-        assignees={assignees}
-        onViewChange={handleViewChange}
-        onFiltersChange={handleFiltersChange}
-        onReset={handleResetFilters}
-      />
-
-      {refreshing && (
-        <p role="status" className="text-xs text-muted-foreground">
-          Menyinkronkan perubahan...
+    <div className="w-full min-w-0 max-w-full space-y-5" aria-busy={bulkBusy}>
+      {bulkBusy && (
+        <p role="status" className="rounded-lg border bg-muted/30 p-3 text-sm">
+          Memproses bulk action. Jangan tutup halaman.
         </p>
       )}
-
-      {isFilterLoading && (
-        <p className="text-xs text-muted-foreground">
-          Memuat pilihan filter...
-        </p>
-      )}
-
-      {!isFilterLoading && filterError && (
-        <p role="status" className="text-xs text-destructive">
-          Sebagian pilihan filter gagal dimuat.
-        </p>
-      )}
-
-      {!isBoard && !loading && !error && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
-            {total} task ditemukan
-          </p>
-
-          <p className="text-xs text-muted-foreground">
-            {view === "list" ? "List View" : "Table View"}
-          </p>
-        </div>
-      )}
-
-      {isBoard ? (
-        searchPending ? (
-          <div role="status" className="flex gap-4 overflow-hidden">
-            <span className="sr-only">Memuat Board</span>
-            {[1, 2, 3, 4, 5].map((item) => (
-              <div
-                key={item}
-                className="h-96 w-72 shrink-0 animate-pulse rounded-xl bg-muted"
-              />
-            ))}
-          </div>
-        ) : (
-          <TaskBoardWorkspace
-            key={JSON.stringify([
-              debouncedSearch,
-              filters.status,
-              filters.priority,
-              filters.projectId,
-              filters.assigneeId,
-            ])}
-            filters={filters}
-            search={debouncedSearch}
-            permissions={permissions}
-            refreshKey={refreshKey}
-            disabled={mutation.hasPending}
-            onRefresh={refreshTasks}
-          />
-        )
-      ) : loading ? (
-        <div role="status" className="space-y-2 rounded-lg border p-4">
-          <span className="sr-only">Memuat task</span>
-
-          {Array.from({ length: 6 }, (_, index) => (
-            <div
-              key={index}
-              className="h-10 animate-pulse rounded-md bg-muted"
-            />
-          ))}
-        </div>
-      ) : error ? (
+      {bulkError && (
         <div
           role="alert"
-          className="space-y-3 rounded-lg border p-10 text-center">
-          <h3 className="font-medium">Gagal memuat task</h3>
-
-          <p className="text-sm text-muted-foreground">{error}</p>
-
-          <Button variant="outline" size="sm" onClick={refreshTasks}>
-            Coba lagi
+          className="flex items-start justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
+          <p>{bulkError}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setBulkError(null)}>
+            Tutup
           </Button>
         </div>
-      ) : view === "table" ? (
-        <TaskTable
-          key={userId}
-          userId={userId}
-          onFirstPage={page > 1 ? () => changePage(1) : undefined}
-          tasks={tasks}
-          permissions={permissions}
-          assignees={assignees}
-          mutation={mutation}
-          onRefresh={refreshTasks}
-        />
-      ) : tasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
-          <h3 className="font-medium">Task tidak ditemukan</h3>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Coba ubah pencarian atau filter yang digunakan.
-          </p>
-
-          {page > 1 && (
-            <Button
-              className="mt-4"
-              variant="outline"
-              onClick={() => changePage(1)}>
-              Kembali ke halaman pertama
-            </Button>
-          )}
-        </div>
-      ) : (
-        <TaskList
-          tasks={tasks}
-          permissions={permissions}
-          assignees={assignees}
-          mutation={mutation}
-        />
       )}
+      {bulkReport && (
+        <section
+          aria-label="Hasil bulk action"
+          className="space-y-3 rounded-lg border bg-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium">Hasil bulk action</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setBulkReport(null)}>
+              Tutup
+            </Button>
+          </div>
+          <p role="status" className="text-sm">
+            {bulkReport.result.succeeded} berhasil · {bulkReport.result.failed}{" "}
+            gagal · {bulkReport.result.unknown} belum pasti ·{" "}
+            {bulkReport.result.skipped} tidak diproses (dari{" "}
+            {bulkReport.result.requested})
+          </p>
+          <details
+            className="text-xs"
+            open={
+              bulkReport.result.failed +
+                bulkReport.result.unknown +
+                bulkReport.result.skipped >
+              0
+                ? true
+                : undefined
+            }>
+            <summary className="cursor-pointer font-medium">
+              Rincian setiap task
+            </summary>
+            <ul className="mt-2 max-h-52 space-y-2 overflow-y-auto text-muted-foreground">
+              {bulkReport.result.results.map((item) => (
+                <li key={item.id} className="break-words border-t pt-2">
+                  <span className="font-medium text-foreground">
+                    {bulkReport.labels[item.id] ?? item.id}
+                  </span>
+                  <p
+                    className={
+                      item.outcome === "failed" ? "text-destructive" : ""
+                    }>
+                    {
+                      {
+                        succeeded: "Berhasil",
+                        failed: "Gagal",
+                        unknown: "Belum pasti",
+                        skipped: "Tidak diproses",
+                      }[item.outcome]
+                    }
+                    {item.message ? ` — ${item.message}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
+      <div className="min-w-0 space-y-5" inert={bulkBusy}>
+        <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">
+              Agency Workspace
+            </p>
 
-      {view === "table" &&
-        !loading &&
-        !error &&
-        permissions.includes(TASK_PERMISSIONS.CREATE) &&
-        !filters.search.trim() &&
-        !filters.assigneeId && (
-          <TaskQuickCreate
-            key={filters.projectId}
-            projectId={filters.projectId}
-            projectName={
-              projects.find((project) => project.value === filters.projectId)
-                ?.label ?? "Project terpilih"
-            }
-            status={filters.status === "ALL" ? "TODO" : filters.status}
-            priority={filters.priority === "ALL" ? "MEDIUM" : filters.priority}
-            disabled={mutation.hasPending || refreshing}
-            onSuccess={refreshTasks}
-          />
-        )}
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+              Task Management
+            </h1>
 
-      {!isBoard && !loading && !error && total > 0 && (
-        <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">{rangeLabel}</p>
-
+            <p className="mt-1 text-sm text-muted-foreground">
+              Kelola pekerjaan, deadline, dan workflow tim.
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => changePage(page - 1)}
-              aria-label="Halaman sebelumnya">
-              <ChevronLeft className="size-4" aria-hidden="true" />
-              Previous
+              size="icon"
+              disabled={loading || refreshing || mutation.hasPending}
+              onClick={refreshTasks}
+              aria-label="Refresh task"
+              title="Refresh task">
+              <RefreshCw
+                className={`size-4 ${loading || refreshing ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
             </Button>
 
-            <span className="min-w-24 text-center text-xs text-muted-foreground">
-              Page {page} / {totalPages}
-            </span>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => changePage(page + 1)}
-              aria-label="Halaman berikutnya">
-              Next
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
+            <PermissionGuard
+              permissions={permissions}
+              required={TASK_PERMISSIONS.CREATE}>
+              <CreateTaskModal onSuccess={refreshTasks} />
+            </PermissionGuard>
           </div>
         </div>
-      )}
+
+        <TaskToolbar
+          view={view}
+          filters={filters}
+          projects={projects}
+          assignees={assignees}
+          onViewChange={handleViewChange}
+          onFiltersChange={handleFiltersChange}
+          onReset={handleResetFilters}
+        />
+
+        {refreshing && (
+          <p role="status" className="text-xs text-muted-foreground">
+            Menyinkronkan perubahan...
+          </p>
+        )}
+
+        {isFilterLoading && (
+          <p className="text-xs text-muted-foreground">
+            Memuat pilihan filter...
+          </p>
+        )}
+
+        {!isFilterLoading && filterError && (
+          <p role="status" className="text-xs text-destructive">
+            Sebagian pilihan filter gagal dimuat.
+          </p>
+        )}
+
+        {!isBoard && !loading && !error && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {total} task ditemukan
+            </p>
+
+            <p className="text-xs text-muted-foreground">
+              {view === "list" ? "List View" : "Table View"}
+            </p>
+          </div>
+        )}
+
+        {isBoard ? (
+          searchPending ? (
+            <div role="status" className="flex gap-4 overflow-hidden">
+              <span className="sr-only">Memuat Board</span>
+              {[1, 2, 3, 4, 5].map((item) => (
+                <div
+                  key={item}
+                  className="h-96 w-72 shrink-0 animate-pulse rounded-xl bg-muted"
+                />
+              ))}
+            </div>
+          ) : (
+            <TaskBoardWorkspace
+              key={JSON.stringify([
+                debouncedSearch,
+                filters.status,
+                filters.priority,
+                filters.projectId,
+                filters.assigneeId,
+              ])}
+              filters={filters}
+              search={debouncedSearch}
+              permissions={permissions}
+              refreshKey={refreshKey}
+              disabled={mutation.hasPending || bulkBusy}
+              onRefresh={refreshTasks}
+            />
+          )
+        ) : loading ? (
+          <div role="status" className="space-y-2 rounded-lg border p-4">
+            <span className="sr-only">Memuat task</span>
+
+            {Array.from({ length: 6 }, (_, index) => (
+              <div
+                key={index}
+                className="h-10 animate-pulse rounded-md bg-muted"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="space-y-3 rounded-lg border p-10 text-center">
+            <h3 className="font-medium">Gagal memuat task</h3>
+
+            <p className="text-sm text-muted-foreground">{error}</p>
+
+            <Button variant="outline" size="sm" onClick={refreshTasks}>
+              Coba lagi
+            </Button>
+          </div>
+        ) : view === "table" ? (
+          <TaskTable
+            key={userId}
+            userId={userId}
+            selectionKey={JSON.stringify([userId, urlQuery, refreshKey])}
+            bulkDisabled={bulkBusy || refreshing || mutation.hasPending}
+            onBulk={executeBulk}
+            onFirstPage={page > 1 ? () => changePage(1) : undefined}
+            tasks={tasks}
+            permissions={permissions}
+            assignees={assignees}
+            mutation={mutation}
+            onRefresh={refreshTasks}
+          />
+        ) : tasks.length === 0 ? (
+          <div className="rounded-lg border border-dashed p-12 text-center">
+            <h3 className="font-medium">Task tidak ditemukan</h3>
+
+            <p className="mt-1 text-sm text-muted-foreground">
+              Coba ubah pencarian atau filter yang digunakan.
+            </p>
+
+            {page > 1 && (
+              <Button
+                className="mt-4"
+                variant="outline"
+                onClick={() => changePage(1)}>
+                Kembali ke halaman pertama
+              </Button>
+            )}
+          </div>
+        ) : (
+          <TaskList
+            tasks={tasks}
+            permissions={permissions}
+            assignees={assignees}
+            mutation={mutation}
+          />
+        )}
+
+        {view === "table" &&
+          !loading &&
+          !error &&
+          permissions.includes(TASK_PERMISSIONS.CREATE) &&
+          !filters.search.trim() &&
+          !filters.assigneeId && (
+            <TaskQuickCreate
+              key={filters.projectId}
+              projectId={filters.projectId}
+              projectName={
+                projects.find((project) => project.value === filters.projectId)
+                  ?.label ?? "Project terpilih"
+              }
+              status={filters.status === "ALL" ? "TODO" : filters.status}
+              priority={
+                filters.priority === "ALL" ? "MEDIUM" : filters.priority
+              }
+              disabled={mutation.hasPending || refreshing}
+              onSuccess={refreshTasks}
+            />
+          )}
+
+        {!isBoard && !loading && !error && total > 0 && (
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">{rangeLabel}</p>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => changePage(page - 1)}
+                aria-label="Halaman sebelumnya">
+                <ChevronLeft className="size-4" aria-hidden="true" />
+                Previous
+              </Button>
+
+              <span className="min-w-24 text-center text-xs text-muted-foreground">
+                Page {page} / {totalPages}
+              </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => changePage(page + 1)}
+                aria-label="Halaman berikutnya">
+                Next
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
