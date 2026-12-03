@@ -382,9 +382,11 @@ export function EditContractModal({
                 min="0"
                 step="0.01"
                 disabled={loading}
+                readOnly={contract.quotation?.pricingLocked === true}
                 {...register("value")}
               />
 
+              {contract.quotation?.pricingLocked && <p className="text-xs text-muted-foreground">Nominal dan currency terkunci oleh approved quotation.</p>}
               {errors.value && (
                 <p className="text-xs text-destructive">
                   {errors.value.message}
@@ -398,6 +400,7 @@ export function EditContractModal({
               <Input
                 id={`currency-${contract.id}`}
                 disabled={loading}
+                readOnly={contract.quotation?.pricingLocked === true}
                 {...register("currency")}
               />
             </div>

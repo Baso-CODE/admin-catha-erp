@@ -57,6 +57,13 @@ const data = {
       permission: "crm.lead.read",
     },
     {
+      title: "Quotations",
+      url: "/internal/quotations",
+      icon: <ReceiptTextIcon />,
+      permission: "crm.quotation.read",
+    },
+
+    {
       title: "Clients & Contracts",
       url: "/internal/clients",
       icon: <Building2Icon />,

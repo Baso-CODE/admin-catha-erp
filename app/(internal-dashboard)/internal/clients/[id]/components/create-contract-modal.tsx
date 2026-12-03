@@ -89,6 +89,7 @@ const createContractSchema = z
 type CreateContractFormValues = z.infer<typeof createContractSchema>;
 
 interface QuotationOption {
+  pricingLocked?: boolean;
   id: string;
   quotationNo: string;
   amount: string | number;
@@ -182,7 +183,8 @@ export function CreateContractModal({
           }
 
           results.push(
-            ...response.data.map((quotation) => ({
+            ...response.data.filter((quotation) => !quotation.pricingDocument || (quotation._count?.contracts ?? 0) === 0).map((quotation) => ({
+              pricingLocked: Boolean(quotation.pricingDocument),
               id: quotation.id,
               quotationNo: quotation.quotationNo,
               amount: quotation.amount,
@@ -321,11 +323,16 @@ export function CreateContractModal({
               <Select
                 value={quotationId || "NONE"}
                 disabled={loading || loadingQuotations || !sourceLeadId}
-                onValueChange={(value) =>
-                  setValue("quotationId", value === "NONE" ? "" : value, {
-                    shouldDirty: true,
-                  })
-                }>
+                onValueChange={(value) => {
+                  const next = quotations.find(q=>q.id===value);
+                  setValue("quotationId", value === "NONE" ? "" : value, {shouldDirty:true});
+                  if (next?.pricingLocked) {
+                    setValue("value", String(next.amount), {shouldDirty:true,shouldValidate:true});
+                    setValue("currency", "IDR", {shouldDirty:true,shouldValidate:true});
+                  } else if (selectedQuotation?.pricingLocked) {
+                    setValue("value", "", {shouldDirty:true,shouldValidate:true});
+                  }
+                }}>
                 <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
@@ -427,9 +434,11 @@ export function CreateContractModal({
                 step="0.01"
                 placeholder="10000000"
                 disabled={loading}
+                readOnly={Boolean(selectedQuotation?.pricingLocked)}
                 {...register("value")}
               />
 
+              {selectedQuotation?.pricingLocked && <p className="text-xs text-muted-foreground">Nilai dan currency mengikuti paket quotation yang disetujui.</p>}
               {errors.value && (
                 <p className="text-xs text-destructive">
                   {errors.value.message}
@@ -443,6 +452,7 @@ export function CreateContractModal({
               <Input
                 id="currency"
                 disabled={loading}
+                readOnly={Boolean(selectedQuotation?.pricingLocked)}
                 {...register("currency")}
               />
             </div>
