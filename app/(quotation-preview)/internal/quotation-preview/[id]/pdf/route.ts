@@ -5,6 +5,8 @@ import { getCurrentUser } from "@/app/lib/auth/get-current-user";
 import { getClientPortalContext } from "@/app/lib/auth/get-client-portal-context";
 import type { QuotationItem } from "@/app/services/crm/quotation.service";
 import { buildDocument } from "../document-model";
+import type { DocumentIdentity } from "@/app/services/crm/quotation-identity.service";
+import { attachIdentity, type IdentityDocumentModel } from "../identity-model";
 import { pdfFilename, standaloneDocumentHtml } from "../document-html";
 import { renderPdf } from "../pdf-renderer";
 
@@ -21,6 +23,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return fail(400, "ID quotation tidak valid.");
   const expected = new URL(request.url).searchParams.get("expectedUpdatedAt");
   if (!expected || !Number.isFinite(Date.parse(expected))) return fail(400, "Versi preview tidak valid. Refresh preview.");
+  const identityVersion = new URL(request.url).searchParams.get("identityVersion");
+  if (!identityVersion || identityVersion.length > 100) return fail(400,"Versi identitas tidak valid. Refresh preview.");
   try {
     const user = await getCurrentUser();
     if (!user) return fail(401, "Sesi berakhir. Silakan login kembali.");
@@ -34,8 +38,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const result = await response.json() as { success: boolean; data?: QuotationItem };
     if (!result.success || result.data?.id !== id) return fail(404, "Quotation tidak tersedia atau tidak dapat diakses.");
     if (Date.parse(result.data.updatedAt) !== Date.parse(expected)) return fail(409, "Quotation sudah berubah. Refresh preview sebelum mengunduh PDF.");
-    let model: ReturnType<typeof buildDocument>;
-    try { model = buildDocument(result.data); } catch { return fail(422, "Pricing document tidak lengkap atau tidak konsisten."); }
+    const identityResponse = await fetch(`${base.replace(/\/+$/, "")}/quotations/${encodeURIComponent(id)}/document-identity`, {headers:{Cookie:`token=${token}`},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+    if(!identityResponse.ok) return fail(identityResponse.status===401?401:[403,404].includes(identityResponse.status)?404:502,"Identity quotation tidak tersedia atau tidak dapat diakses.");
+    const identity = await identityResponse.json() as {success:boolean;data:DocumentIdentity};
+    if(!identity.success || !identity.data || identity.data.version!==identityVersion || identity.data.quotationUpdatedAt!==result.data.updatedAt) return fail(409,"Quotation atau identitas berubah. Refresh preview.");
+    let model: IdentityDocumentModel;
+    try { model = attachIdentity(buildDocument(result.data),identity.data,result.data.updatedAt); } catch { return fail(422,"Pricing atau identity document tidak lengkap atau tidak konsisten."); }
     if (rendering) return fail(429, "PDF lain sedang diproses. Coba lagi.");
     rendering = true;
     try {

@@ -111,6 +111,7 @@ export function QuotationsClient({ permissions }: { permissions: string[] }) {
         </div>
       </div>
       {canCreate && !canReadLead && <p className="rounded-md border p-3 text-xs text-muted-foreground">Pemilihan lead pada halaman ini memerlukan permission crm.lead.read. Hubungi administrator jika akses tersebut diperlukan.</p>}
+      {canUpdate && <div><a className="inline-flex rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted" href="/internal/quotations/identity">Company Identity &amp; Signature</a></div>}
       {canCreate && canReadLead && showCreate && <QuotationLeadPicker onSuccess={created} canCreatePriced={canUpdate} />}
       <section className="w-full min-w-0 max-w-full space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Daftar quotation">
         <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(draft.trim()); refresh(); }}>

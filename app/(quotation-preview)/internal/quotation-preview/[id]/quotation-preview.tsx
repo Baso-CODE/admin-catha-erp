@@ -5,14 +5,16 @@ import Link from "next/link";
 import { ArrowLeft, RefreshCw, Printer, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { quotationService } from "@/app/services/crm/quotation.service";
-import { buildDocument, type DocumentModel } from "./document-model";
+import { buildDocument } from "./document-model";
+import { quotationIdentityService } from "@/app/services/crm/quotation-identity.service";
+import { attachIdentity, type IdentityDocumentModel } from "./identity-model";
 import { pdfFilename } from "./document-html";
 import { QuotationDocument } from "./quotation-document";
 
-type Result = { model: DocumentModel; updatedAt: string; error: null } | { model: null; error: string };
+type Result = { model: IdentityDocumentModel; updatedAt: string; error: null } | { model: null; error: string };
 const A4_WIDTH = 210 * 96 / 25.4;
 const A4_HEIGHT = 297 * 96 / 25.4;
-function PaperViewer({ model }: { model: DocumentModel }) {
+function PaperViewer({ model }: { model: IdentityDocumentModel }) {
   const region = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(true);
@@ -50,9 +52,10 @@ export function QuotationPreview({ quotationId }: { quotationId: string }) {
   const printRoot = useRef<HTMLElement>(null);
   useEffect(()=>{
     let active=true;
-    quotationService.getById(quotationId).then(response=>{
+    Promise.all([quotationService.getById(quotationId),quotationIdentityService.document(quotationId)]).then(([response,identity])=>{
       if (!response.success || !response.data || response.data.id !== quotationId) throw new Error("Quotation tidak tersedia.");
-      const model=buildDocument(response.data);
+      if(!identity.success) throw new Error("Gagal memuat identitas dokumen.");
+      const model=attachIdentity(buildDocument(response.data),identity.data,response.data.updatedAt);
       if(active){setResult({model,updatedAt:response.data.updatedAt,error:null});setLoading(false);}
     }).catch(e=>{if(active){setResult({model:null,error:e instanceof Error ? e.message : "Gagal memuat quotation."});setLoading(false);}});
     return ()=>{active=false;};
@@ -62,7 +65,7 @@ export function QuotationPreview({ quotationId }: { quotationId: string }) {
     if (exportLock.current || loading || !result?.model) return;
     exportLock.current = true; setBusy(true); setExportError("");
     try {
-      const response = await fetch(`/internal/quotation-preview/${encodeURIComponent(quotationId)}/pdf?expectedUpdatedAt=${encodeURIComponent(result.updatedAt)}`, { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch(`/internal/quotation-preview/${encodeURIComponent(quotationId)}/pdf?expectedUpdatedAt=${encodeURIComponent(result.updatedAt)}&identityVersion=${encodeURIComponent(result.model.identity!.version)}`, { cache: "no-store", credentials: "same-origin" });
       if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf")) {
         const error = await response.json().catch(() => null);
         throw new Error(error?.message || "PDF gagal diunduh. Coba refresh preview.");
@@ -78,8 +81,8 @@ export function QuotationPreview({ quotationId }: { quotationId: string }) {
   }
   function printDocument() {
     if (loading || busy || !result?.model) return;
-    const image = printRoot.current?.querySelector(".cq-logo") as HTMLImageElement | null;
-    if (!image?.complete || !image.naturalWidth) { setExportError("Logo belum berhasil dimuat. Refresh preview sebelum mencetak."); return; }
+    const images = Array.from(printRoot.current?.querySelectorAll<HTMLImageElement>(".cq-logo, .cq-signatureImage") ?? []);
+    if (!images.length || images.some(image=>!image.complete||!image.naturalWidth)) { setExportError("Aset dokumen belum berhasil dimuat. Refresh preview sebelum mencetak."); return; }
     setExportError("");
     // Print the exact loaded snapshot. CSS removes viewer transforms and controls.
     const previousTitle = document.title;
@@ -87,7 +90,7 @@ export function QuotationPreview({ quotationId }: { quotationId: string }) {
     try { window.print(); } finally { document.title = previousTitle; }
   }
   return <main ref={printRoot} className="cq-print-root min-h-screen w-full min-w-0 max-w-full bg-background p-4 sm:p-6"><div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 cq-print-shell">
-    <header className="cq-print-hide flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><Link href={`/internal/quotations/${encodeURIComponent(quotationId)}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>Kembali ke Quotation</Link><h1 className="mt-2 text-xl font-semibold">Quotation Preview</h1><p className="text-sm text-muted-foreground">{result?.model?.number ?? "A4 document"} · Unsigned preview</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={loading || busy} onClick={reload}><RefreshCw className="size-4"/>Refresh</Button><Button variant="outline" disabled={loading || busy || !result?.model} onClick={printDocument}><Printer className="size-4"/>Print</Button><Button disabled={loading || busy || !result?.model} onClick={()=>void exportPdf()}>{busy ? <Loader2 className="size-4 animate-spin"/> : <Download className="size-4"/>}{busy ? "Membuat PDF..." : "Download PDF"}</Button></div></header>
+    <header className="cq-print-hide flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><Link href={`/internal/quotations/${encodeURIComponent(quotationId)}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>Kembali ke Quotation</Link><h1 className="mt-2 text-xl font-semibold">Quotation Preview</h1><p className="text-sm text-muted-foreground">{result?.model?.number ?? "A4 document"} · {result?.model?.identity?.snapshot?.signatory ? "Signed snapshot" : "Unsigned preview"}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={loading || busy} onClick={reload}><RefreshCw className="size-4"/>Refresh</Button><Button variant="outline" disabled={loading || busy || !result?.model} onClick={printDocument}><Printer className="size-4"/>Print</Button><Button disabled={loading || busy || !result?.model} onClick={()=>void exportPdf()}>{busy ? <Loader2 className="size-4 animate-spin"/> : <Download className="size-4"/>}{busy ? "Membuat PDF..." : "Download PDF"}</Button></div></header>
     {exportError && <p role="alert" className="cq-print-hide rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{exportError}</p>}
     {loading ? <p role="status" className="rounded-lg border p-8 text-sm text-muted-foreground">Memuat dokumen...</p> : result?.error ? <div role="alert" className="space-y-3 rounded-lg border p-5"><p className="text-sm text-destructive">{result.error}</p><Button variant="outline" onClick={reload}>Coba lagi</Button></div> : result?.model ? <PaperViewer model={result.model}/> : null}
   </div></main>;
