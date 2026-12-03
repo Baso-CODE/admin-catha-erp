@@ -1,0 +1,33 @@
+.paper { box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 14mm 13mm 16mm; background: #fff; color: #222; font: 10pt/1.4 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; text-align: left; }
+.header { display: grid; grid-template-columns: 36% 40% 24%; align-items: center; }
+.logo { display: block; width: 94%; height: auto; mix-blend-mode: multiply; }
+.company { font-style: normal; font-size: 9pt; line-height: 1.35; padding-right: 3mm; }
+.company span, .company strong { display: block; }
+.heading { margin: 0; text-align: right; font-size: 19pt; line-height: 1.1; font-weight: 750; letter-spacing: -0.7px; }
+.state { text-align: right; margin: 4mm 0 0; font-size: 9pt; font-weight: 700; color: #555; }
+.details { display: grid; grid-template-columns: 58% 42%; align-items: start; gap: 0; margin-top: 21mm; }
+.metadata { display: grid; grid-template-columns: minmax(0, 32mm) minmax(0, 1fr); gap: 1mm 2mm; margin: 0; font-size: 9pt; }
+.metadata dt { font-weight: 700; }
+.metadata dd { margin: 0; white-space: pre-wrap; }
+.client { padding-left: 4mm; }
+.client h2, .notes h2, .notes h3 { font-size: 9pt; font-weight: 700; margin: 0 0 1.5mm; }
+.client .metadata { grid-template-columns: minmax(0, 25mm) minmax(0,1fr); }
+.packages { margin-top: 15mm; }
+.table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9pt; }
+.table th, .table td { border: .7pt solid #333; padding: 2mm 1.7mm; vertical-align: top; }
+.table thead th { text-align: center; font-weight: 700; }
+.center { text-align: center; }
+.money { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.services { margin: 1mm 0 0; padding-left: 3.5mm; list-style: disc; }
+.services li + li { margin-top: .7mm; }
+.selected { font-size: 8pt; font-weight: 700; }
+.totalLabel { text-align: right; }
+.pricingNote, .approved { font-size: 9pt; margin: 2mm 0 0; }
+.approved { text-align: right; }
+.notes { margin-top: 7mm; display: grid; grid-template-columns: 18mm minmax(0, 1fr); gap: 2mm; font-size: 9pt; }
+.notes p { white-space: pre-wrap; margin: 0; }
+.notes div + div { margin-top: 3mm; }
+.signature { margin-top: 12mm; margin-left: auto; width: 33%; font-size: 9pt; }
+.signature p { margin: 0; }
+.signatureSpace { height: 20mm; }
+.signatureLine { border-top: .6pt solid #555; padding-top: 2mm; }
