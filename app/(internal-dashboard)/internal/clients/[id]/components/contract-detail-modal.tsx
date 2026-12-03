@@ -132,6 +132,7 @@ export function ContractDetailModal({
 
           <div className="rounded-xl border p-4">
             <p className="mb-3 text-sm font-medium">Quotation</p>
+            {contract.quotation?.pricingLocked && <p className="mb-3 text-xs text-muted-foreground">Nilai contract terkunci. Seluruh invoice aktif (termasuk Draft) menggunakan kapasitas nilai kontrak.</p>}
 
             {contract.quotation ? (
               <div className="grid gap-4 sm:grid-cols-2">

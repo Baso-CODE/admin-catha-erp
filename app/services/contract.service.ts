@@ -15,6 +15,7 @@ export interface ContractClient {
 }
 
 export interface ContractQuotation {
+  pricingLocked?: boolean;
   id: string;
   quotationNo: string;
   amount: string | number;
