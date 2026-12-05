@@ -8,6 +8,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { ClientServiceSummary } from "../../components/client-service-summary";
 import { ClientItem } from "@/app/services/client.service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -69,6 +70,11 @@ export function ClientOverview({ client }: ClientOverviewProps) {
               />
             </div>
           </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Layanan Klien</CardTitle></CardHeader>
+          <CardContent><ClientServiceSummary serviceIds={client.serviceIds} /></CardContent>
         </Card>
 
         {client.sourceLead && (

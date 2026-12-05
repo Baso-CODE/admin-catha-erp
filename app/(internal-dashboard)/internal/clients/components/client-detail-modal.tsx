@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import Link from "next/link";
+import { ClientServiceSummary } from "./client-service-summary";
 import { ClientStatusBadge } from "./client-status-badge";
 
 interface ClientDetailModalProps {
@@ -26,7 +27,7 @@ export function ClientDetailModal({ client, trigger }: ClientDetailModalProps) {
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
 
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Detail Client</DialogTitle>
 
@@ -112,6 +113,11 @@ export function ClientDetailModal({ client, trigger }: ClientDetailModalProps) {
               </div>
             )}
           </div>
+
+          <section className="min-w-0 space-y-3 border-t pt-4">
+            <h4 className="text-sm font-semibold">Layanan Klien</h4>
+            <ClientServiceSummary serviceIds={client.serviceIds} />
+          </section>
 
           <div className="flex justify-end border-t pt-4">
             <Button asChild>

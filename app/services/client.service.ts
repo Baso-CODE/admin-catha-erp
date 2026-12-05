@@ -16,6 +16,7 @@ export interface ClientSourceLead {
 }
 
 export interface ClientItem {
+  serviceIds?: string[];
   id: string;
   clientCode: string;
   companyName: string;
@@ -57,6 +58,7 @@ export interface ClientDetailResponse {
 }
 
 export interface CreateClientPayload {
+  serviceIds?: string[];
   companyName: string;
   industry?: string;
   businessType?: string;
@@ -68,6 +70,8 @@ export interface CreateClientPayload {
 }
 
 export interface UpdateClientPayload {
+  serviceIds?: string[];
+  expectedUpdatedAt?: string;
   companyName?: string;
   industry?: string;
   businessType?: string;
