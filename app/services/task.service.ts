@@ -127,6 +127,9 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  brief?: string | null;
+  referenceUrls?: string[];
+  canEditBrief?: boolean;
   subtasks: TaskSubtask[];
   checklists: TaskChecklistItem[];
   comments: TaskCommentItem[];
@@ -171,6 +174,9 @@ export interface CreateTaskPayload {
 }
 
 export interface UpdateTaskPayload {
+  brief?: string | null;
+  referenceUrls?: string[];
+  expectedUpdatedAt?: string;
   title?: string;
   description?: string;
   workflowInstanceId?: string | null;
