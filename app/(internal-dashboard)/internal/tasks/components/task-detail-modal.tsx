@@ -115,7 +115,9 @@ export function TaskDetailModal({
                 <Separator />
 
                 <TaskCommentSection
+                  key={task.id}
                   taskId={task.id}
+                  canCreateComments={task.canCreateComments === true}
                   comments={task.comments}
                   permissions={permissions}
                   onRefresh={fetchTask}

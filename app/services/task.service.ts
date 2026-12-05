@@ -88,6 +88,10 @@ export interface TaskChecklistItem {
 }
 
 export interface TaskCommentItem {
+  parentCommentId?: string | null;
+  deletedAt?: string | null;
+  canUpdate?: boolean;
+  canDelete?: boolean;
   id: string;
   taskId: string;
   userId: string;
@@ -127,6 +131,7 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  canCreateComments?: boolean;
   brief?: string | null;
   referenceUrls?: string[];
   canEditBrief?: boolean;
@@ -223,6 +228,7 @@ export interface UpdateTaskChecklistPayload {
 }
 
 export interface CreateTaskCommentPayload {
+  parentCommentId?: string | null;
   comment: string;
 }
 
