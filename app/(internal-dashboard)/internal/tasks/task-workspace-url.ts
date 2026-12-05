@@ -8,6 +8,7 @@ export const DEFAULT_TASK_FILTERS: TaskToolbarFilters = {
   status: "ALL",
   priority: "ALL",
   projectId: "",
+  clientId: "",
   assigneeId: "",
   sortBy: "createdAt",
   sortOrder: "desc",
@@ -60,6 +61,7 @@ export function parseTaskWorkspaceUrl(
       priority: readOption(params.get("priority"), PRIORITIES, "ALL"),
 
       projectId: params.get("projectId") ?? "",
+      clientId: params.get("clientId") ?? "",
 
       assigneeId: params.get("assigneeId") ?? "",
 
@@ -95,6 +97,7 @@ export function buildTaskWorkspaceUrl(
   setParam("status", state.filters.status, "ALL");
   setParam("priority", state.filters.priority, "ALL");
   setParam("projectId", state.filters.projectId);
+  setParam("clientId", state.filters.clientId);
   setParam("assigneeId", state.filters.assigneeId);
   setParam("sortBy", state.filters.sortBy, "createdAt");
   setParam("sortOrder", state.filters.sortOrder, "desc");
@@ -103,4 +106,13 @@ export function buildTaskWorkspaceUrl(
   const query = params.toString();
 
   return query ? `${pathname}?${query}` : pathname;
+}
+
+// Changing the client invalidates a previously selected project, not other filters.
+export function withTaskClient(filters: TaskToolbarFilters, clientId: string): TaskToolbarFilters {
+  return { ...filters, clientId, projectId: clientId === filters.clientId ? filters.projectId : "" };
+}
+export function taskClientHref(clientId: string, params: URLSearchParams) {
+  const state = parseTaskWorkspaceUrl(params);
+  return buildTaskWorkspaceUrl({ ...state, filters: withTaskClient(state.filters, clientId), page: 1 }, "/internal/tasks", params);
 }

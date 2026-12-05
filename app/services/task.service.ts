@@ -146,7 +146,13 @@ export interface TaskListResponse {
   };
 }
 
+export interface TaskClientOption {
+  id: string;
+  companyName: string;
+}
+
 export interface TaskQuery {
+  clientId?: string;
   search?: string;
   projectId?: string;
   workflowInstanceId?: string;
@@ -252,6 +258,11 @@ function buildQuery(params?: TaskQuery) {
 }
 
 export const taskService = {
+  async getClientOptions(signal?: AbortSignal): Promise<TaskClientOption[]> {
+    const response = await apiClient<ApiResponse<TaskClientOption[]>>("/tasks/client-options", { signal, cache: "no-store" });
+    return response.data;
+  },
+
   getTasks(query: TaskQuery = {}) {
     return apiClient<TaskListResponse>(`/tasks${buildQuery(query)}`);
   },
