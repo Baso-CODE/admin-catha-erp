@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CalendarDays, UserRound } from "lucide-react";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { TaskBriefSection } from "./task-brief-section";
 import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
 import { TaskChecklistSection } from "./task-checklist-section";
@@ -33,25 +34,28 @@ export function TaskDetailModal({
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchTask = async () => {
+  const requestVersion = useRef(0);
+  const fetchTask = useCallback(async () => {
+    const version = ++requestVersion.current;
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-
       const response = await taskService.getTaskById(taskId);
-
-      setTask(response);
+      if (version === requestVersion.current) setTask(response);
     } catch (error) {
-      console.error("Gagal mengambil detail task:", error);
+      if (version === requestVersion.current) {
+        setTask(null);
+        console.error("Gagal mengambil detail task:", error);
+      }
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) setIsLoading(false);
     }
-  };
+  }, [taskId]);
 
   useEffect(() => {
     if (!open) return;
-
-    fetchTask();
-  }, [open, taskId]);
+    void fetchTask();
+    return () => { requestVersion.current++; };
+  }, [open, fetchTask]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -62,7 +66,7 @@ export function TaskDetailModal({
           <div className="py-12 text-center text-sm text-muted-foreground">
             Memuat detail task...
           </div>
-        ) : !task ? (
+        ) : !task || task.id !== taskId ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
             Task tidak ditemukan.
           </div>
@@ -76,8 +80,8 @@ export function TaskDetailModal({
               <DialogTitle className="text-2xl">{task.title}</DialogTitle>
             </DialogHeader>
 
-            <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
-              <div className="space-y-6">
+            <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+              <div className="min-w-0 space-y-6">
                 <section className="space-y-2">
                   <h3 className="font-medium">Deskripsi</h3>
 
@@ -106,8 +110,14 @@ export function TaskDetailModal({
 
                 <Separator />
 
+                <TaskBriefSection key={task.id} task={task} permissions={permissions} onRefresh={fetchTask} />
+
+                <Separator />
+
                 <TaskCommentSection
+                  key={task.id}
                   taskId={task.id}
+                  canCreateComments={task.canCreateComments === true}
                   comments={task.comments}
                   permissions={permissions}
                   onRefresh={fetchTask}

@@ -37,6 +37,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ClientServiceChecklist } from "./client-service-checklist";
+import { sameClientServiceIds } from "./client-service-catalog";
 
 const editClientSchema = z.object({
   companyName: z.string().trim().min(2, {
@@ -52,6 +54,7 @@ const editClientSchema = z.object({
     })
     .optional(),
   address: z.string().trim().optional(),
+  serviceIds: z.array(z.string()).max(19),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   accountManagerId: z.string().min(1, {
     message: "Account Manager wajib dipilih.",
@@ -93,8 +96,11 @@ export function EditClientModal({
       address: client.address ?? "",
       status: client.status,
       accountManagerId: client.accountManagerId,
+      serviceIds: client.serviceIds ?? [],
     },
   });
+
+  const serviceIds = useWatch({ control, name: "serviceIds" });
 
   const status = useWatch({
     control,
@@ -117,6 +123,7 @@ export function EditClientModal({
       address: client.address ?? "",
       status: client.status,
       accountManagerId: client.accountManagerId,
+      serviceIds: client.serviceIds ?? [],
     });
 
     async function loadAccountManagers() {
@@ -158,6 +165,7 @@ export function EditClientModal({
         address: client.address ?? "",
         status: client.status,
         accountManagerId: client.accountManagerId,
+        serviceIds: client.serviceIds ?? [],
       });
     }
   };
@@ -174,6 +182,10 @@ export function EditClientModal({
         address: values.address?.trim() || undefined,
         status: values.status as ClientStatus,
         accountManagerId: values.accountManagerId,
+        ...(client.serviceIds !== undefined && !sameClientServiceIds(values.serviceIds, client.serviceIds) && {
+          serviceIds: values.serviceIds,
+          expectedUpdatedAt: client.updatedAt,
+        }),
       };
 
       const response = await clientService.updateClient(client.id, payload);
@@ -353,6 +365,14 @@ export function EditClientModal({
               )}
             </div>
           </div>
+
+          {client.serviceIds === undefined && <p className="text-xs text-muted-foreground">Data layanan belum tersedia. Muat ulang setelah API diperbarui.</p>}
+          <ClientServiceChecklist
+            value={serviceIds ?? []}
+            disabled={loading || client.serviceIds === undefined}
+            onChange={(ids) => setValue("serviceIds", ids, { shouldDirty: true, shouldValidate: true })}
+          />
+          {errors.serviceIds && <p className="text-xs text-destructive">Pilihan layanan tidak valid.</p>}
 
           <DialogFooter className="pt-2">
             <Button

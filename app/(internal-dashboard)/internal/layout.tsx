@@ -1,4 +1,5 @@
 import { requireInternalUser } from "@/app/lib/auth/require-internal-user";
+import { TaskClientOptionsProvider } from "@/components/task-client-options";
 import { AppSidebar } from "@/components/app-sidebar";
 import { NotificationBell } from "@/components/notification-bell";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -11,6 +12,7 @@ export default async function InternalLayout({
   const user = await requireInternalUser();
 
   return (
+    <TaskClientOptionsProvider key={user.id} permissions={user.permissions}>
     <SidebarProvider className="min-w-0 max-w-full">
       <div className="flex min-h-screen w-full min-w-0 max-w-full bg-background">
         <AppSidebar permissions={user.permissions} />
@@ -40,5 +42,6 @@ export default async function InternalLayout({
         </div>
       </div>
     </SidebarProvider>
+    </TaskClientOptionsProvider>
   );
 }

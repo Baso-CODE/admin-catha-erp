@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ClientServiceChecklist } from "./client-service-checklist";
 
 const createClientSchema = z.object({
   companyName: z.string().trim().min(2, {
@@ -50,6 +51,7 @@ const createClientSchema = z.object({
     })
     .optional(),
   address: z.string().trim().optional(),
+  serviceIds: z.array(z.string()).max(19),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   accountManagerId: z.string().min(1, {
     message: "Account Manager wajib dipilih.",
@@ -85,8 +87,11 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
       address: "",
       status: "ACTIVE",
       accountManagerId: "",
+      serviceIds: [],
     },
   });
+
+  const serviceIds = useWatch({ control, name: "serviceIds" });
 
   const status = useWatch({
     control,
@@ -140,6 +145,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
         address: "",
         status: "ACTIVE",
         accountManagerId: "",
+        serviceIds: [],
       });
     }
   };
@@ -156,6 +162,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
         address: values.address?.trim() || undefined,
         status: values.status,
         accountManagerId: values.accountManagerId,
+        serviceIds: values.serviceIds,
       };
 
       const response = await clientService.createClient(payload);
@@ -342,6 +349,13 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
               )}
             </div>
           </div>
+
+          <ClientServiceChecklist
+            value={serviceIds ?? []}
+            disabled={loading}
+            onChange={(ids) => setValue("serviceIds", ids, { shouldDirty: true, shouldValidate: true })}
+          />
+          {errors.serviceIds && <p className="text-xs text-destructive">Pilihan layanan tidak valid.</p>}
 
           <DialogFooter className="pt-2">
             <Button

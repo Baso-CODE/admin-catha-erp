@@ -52,6 +52,7 @@ const PAGE_SIZE = 20;
 interface SelectOption {
   value: string;
   label: string;
+  clientId?: string;
 }
 
 interface TasksClientProps {
@@ -103,6 +104,12 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
 
   const canReadProjects = permissions.includes("project.read");
 
+  const visibleProjects = filters.clientId
+    ? projects.filter(project => project.clientId === filters.clientId)
+    : projects;
+  const quickProjectId = !filters.clientId || visibleProjects.some(project => project.value === filters.projectId)
+    ? filters.projectId : "";
+
   const query = useMemo<TaskQuery>(
     () => ({
       search: debouncedSearch || undefined,
@@ -111,6 +118,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
 
       priority: filters.priority === "ALL" ? undefined : filters.priority,
 
+      clientId: filters.clientId || undefined,
       projectId: filters.projectId || undefined,
 
       assigneeId: filters.assigneeId || undefined,
@@ -126,6 +134,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       debouncedSearch,
       filters.status,
       filters.priority,
+      filters.clientId,
       filters.projectId,
       filters.assigneeId,
       filters.sortBy,
@@ -286,6 +295,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       const [projectResult, assigneeResult] = await Promise.allSettled([
         canReadProjects
           ? projectService.getAll({
+              clientId: filters.clientId || undefined,
               page: 1,
               limit: 100,
             })
@@ -304,6 +314,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           ? (projectResult.value?.data.map((project) => ({
               value: project.id,
               label: project.name,
+              clientId: project.clientId,
             })) ?? [])
           : [],
       );
@@ -330,7 +341,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     return () => {
       active = false;
     };
-  }, [canReadProjects]);
+  }, [canReadProjects, filters.clientId]);
 
   useEffect(() => {
     if (isBoard || searchPending) return;
@@ -533,7 +544,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         <TaskToolbar
           view={view}
           filters={filters}
-          projects={projects}
+          projects={visibleProjects}
           assignees={assignees}
           onViewChange={handleViewChange}
           onFiltersChange={handleFiltersChange}
@@ -587,6 +598,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
                 debouncedSearch,
                 filters.status,
                 filters.priority,
+                filters.clientId,
                 filters.projectId,
                 filters.assigneeId,
               ])}
@@ -668,8 +680,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           !filters.search.trim() &&
           !filters.assigneeId && (
             <TaskQuickCreate
-              key={filters.projectId}
-              projectId={filters.projectId}
+              key={`${filters.clientId}:${quickProjectId}`}
+              projectId={quickProjectId}
               projectName={
                 projects.find((project) => project.value === filters.projectId)
                   ?.label ?? "Project terpilih"
@@ -678,7 +690,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               priority={
                 filters.priority === "ALL" ? "MEDIUM" : filters.priority
               }
-              disabled={mutation.hasPending || refreshing}
+              disabled={mutation.hasPending || refreshing || (Boolean(filters.clientId) && isFilterLoading)}
               onSuccess={refreshTasks}
             />
           )}

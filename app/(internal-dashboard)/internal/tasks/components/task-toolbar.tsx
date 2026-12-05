@@ -2,6 +2,8 @@
 
 import type { TaskPriority, TaskStatus } from "@/app/services/task.service";
 
+import { useTaskClientOptions } from "@/components/task-client-options";
+import { withTaskClient } from "../task-workspace-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -22,6 +24,7 @@ export interface TaskToolbarFilters {
   status: TaskStatus | "ALL";
   priority: TaskPriority | "ALL";
   projectId: string;
+  clientId: string;
   assigneeId: string;
   sortBy: "createdAt" | "dueDate" | "position";
   sortOrder: "asc" | "desc";
@@ -69,6 +72,7 @@ export function TaskToolbar({
   onFiltersChange,
   onReset,
 }: TaskToolbarProps) {
+  const { options: clients, enabled, loading, error, retry } = useTaskClientOptions();
   const updateFilter = <K extends keyof TaskToolbarFilters>(
     key: K,
     value: TaskToolbarFilters[K],
@@ -111,6 +115,20 @@ export function TaskToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Select value={filters.clientId || "ALL"} onValueChange={value => onFiltersChange(withTaskClient(filters, value === "ALL" ? "" : value))} disabled={!enabled || loading || !!error}>
+          <SelectTrigger aria-label="Filter Brand / Klien" className="h-8 w-full min-w-0 sm:w-52">
+            <SelectValue placeholder="Semua Brand / Klien" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Semua Brand / Klien</SelectItem>
+            {filters.clientId && !clients.some(client => client.id === filters.clientId) && <SelectItem value={filters.clientId} disabled>Klien tidak tersedia</SelectItem>}
+            {clients.map(client => <SelectItem key={client.id} value={client.id}>{client.companyName}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {loading && enabled && <span role="status" className="text-xs text-muted-foreground">Memuat klien...</span>}
+        {error && enabled && <Button variant="outline" size="sm" type="button" onClick={retry}>Muat ulang klien</Button>}
+        {!enabled && <span className="text-xs text-muted-foreground">Filter klien memerlukan akses client.read.</span>}
+
         <Select
           value={filters.status}
           onValueChange={(value) =>
@@ -165,6 +183,7 @@ export function TaskToolbar({
           <SelectContent>
             <SelectItem value="ALL">Semua Project</SelectItem>
 
+            {filters.projectId && !projects.some(project => project.value === filters.projectId) && <SelectItem value={filters.projectId} disabled>Project tidak tersedia</SelectItem>}
             {projects.map((project) => (
               <SelectItem key={project.value} value={project.value}>
                 {project.label}

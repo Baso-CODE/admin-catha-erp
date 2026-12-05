@@ -88,6 +88,10 @@ export interface TaskChecklistItem {
 }
 
 export interface TaskCommentItem {
+  parentCommentId?: string | null;
+  deletedAt?: string | null;
+  canUpdate?: boolean;
+  canDelete?: boolean;
   id: string;
   taskId: string;
   userId: string;
@@ -127,6 +131,10 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  canCreateComments?: boolean;
+  brief?: string | null;
+  referenceUrls?: string[];
+  canEditBrief?: boolean;
   subtasks: TaskSubtask[];
   checklists: TaskChecklistItem[];
   comments: TaskCommentItem[];
@@ -143,7 +151,13 @@ export interface TaskListResponse {
   };
 }
 
+export interface TaskClientOption {
+  id: string;
+  companyName: string;
+}
+
 export interface TaskQuery {
+  clientId?: string;
   search?: string;
   projectId?: string;
   workflowInstanceId?: string;
@@ -171,6 +185,9 @@ export interface CreateTaskPayload {
 }
 
 export interface UpdateTaskPayload {
+  brief?: string | null;
+  referenceUrls?: string[];
+  expectedUpdatedAt?: string;
   title?: string;
   description?: string;
   workflowInstanceId?: string | null;
@@ -211,6 +228,7 @@ export interface UpdateTaskChecklistPayload {
 }
 
 export interface CreateTaskCommentPayload {
+  parentCommentId?: string | null;
   comment: string;
 }
 
@@ -246,6 +264,11 @@ function buildQuery(params?: TaskQuery) {
 }
 
 export const taskService = {
+  async getClientOptions(signal?: AbortSignal): Promise<TaskClientOption[]> {
+    const response = await apiClient<ApiResponse<TaskClientOption[]>>("/tasks/client-options", { signal, cache: "no-store" });
+    return response.data;
+  },
+
   getTasks(query: TaskQuery = {}) {
     return apiClient<TaskListResponse>(`/tasks${buildQuery(query)}`);
   },

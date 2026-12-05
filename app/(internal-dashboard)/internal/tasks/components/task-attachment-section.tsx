@@ -3,7 +3,8 @@
 import { TaskAttachmentItem, taskService } from "@/app/services/task.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileText, Paperclip, Trash2, Upload } from "lucide-react";
+import { Paperclip, Trash2, Upload } from "lucide-react";
+import { TaskAttachmentPreview } from "./task-attachment-preview";
 import { ChangeEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hasPermission, TASK_PERMISSIONS } from "./task-permissions";
@@ -152,22 +153,11 @@ export function TaskAttachmentSection({
           {attachments.map((attachment) => (
             <div
               key={attachment.id}
-              className="flex items-center gap-3 rounded-md border p-3">
-              <FileText className="size-4 shrink-0" />
-
-              <a
-                href={attachment.fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium hover:underline">
-                  {attachment.fileName}
-                </div>
-
-                <div className="text-xs text-muted-foreground">
-                  {formatFileSize(attachment.fileSize)}
-                </div>
-              </a>
+              className="flex min-w-0 items-center gap-3 rounded-md border p-3">
+              <TaskAttachmentPreview
+                attachment={attachment}
+                sizeLabel={formatFileSize(attachment.fileSize)}
+              />
 
               {canDelete && (
                 <Button
@@ -175,8 +165,9 @@ export function TaskAttachmentSection({
                   variant="ghost"
                   size="icon"
                   disabled={deletingId === attachment.id}
+                  aria-label={`Hapus attachment ${attachment.fileName}`}
                   onClick={() => handleDelete(attachment.id)}>
-                  <Trash2 className="size-4" aria-label="Hapus attachment" />
+                  <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
               )}
             </div>

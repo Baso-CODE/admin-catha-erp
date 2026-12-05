@@ -546,6 +546,7 @@ function useStableBoardQuery(
   filters: TaskToolbarFilters,
   search: string,
 ): TaskQuery {
+  const clientId = filters.clientId;
   const projectId = filters.projectId;
   const assigneeId = filters.assigneeId;
   const priority = filters.priority;
@@ -554,12 +555,13 @@ function useStableBoardQuery(
     () => ({
       search: search || undefined,
 
+      clientId: clientId || undefined,
       projectId: projectId || undefined,
 
       assigneeId: assigneeId || undefined,
 
       priority: priority === "ALL" ? undefined : priority,
     }),
-    [search, projectId, assigneeId, priority],
+    [search, clientId, projectId, assigneeId, priority],
   );
 }
