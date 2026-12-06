@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 import { getCurrentUser } from "@/app/lib/auth/get-current-user";
 import AuditLogsPageClient from "./audit-logs-page-client";
@@ -20,5 +21,5 @@ export default async function AuditLogsPage() {
     redirect("/internal");
   }
 
-  return <AuditLogsPageClient />;
+  return <div className="min-w-0 space-y-4">{user.isActive && user.roles.includes("OWNER") && <div className="flex justify-end"><Link className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted" href="/internal/email-notifications">Email Notifications</Link></div>}<AuditLogsPageClient /></div>;
 }
