@@ -2,9 +2,11 @@
 
 import { TaskDetail, taskService } from "@/app/services/task.service";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -25,25 +27,25 @@ interface TaskDetailModalProps {
   trigger: ReactNode;
 }
 
-export function TaskDetailModal({
-  taskId,
-  trigger,
-  permissions,
-}: TaskDetailModalProps) {
+export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModalProps) {
   const [open, setOpen] = useState(false);
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
+  const [loadError, setLoadError] = useState(false);
   const requestVersion = useRef(0);
+  const openRef = useRef(false);
   const fetchTask = useCallback(async () => {
+    if (!openRef.current) return;
     const version = ++requestVersion.current;
     setIsLoading(true);
+    setLoadError(false);
     try {
       const response = await taskService.getTaskById(taskId);
       if (version === requestVersion.current) setTask(response);
     } catch (error) {
       if (version === requestVersion.current) {
         setTask(null);
+        setLoadError(true);
         console.error("Gagal mengambil detail task:", error);
       }
     } finally {
@@ -57,128 +59,64 @@ export function TaskDetailModal({
     return () => { requestVersion.current++; };
   }, [open, fetchTask]);
 
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+  const currentTask = task?.id === taskId ? task : null;
+  const handleOpenChange = (next: boolean) => {
+    openRef.current = next;
+    if (!next) {
+      requestVersion.current++;
+      setTask(null);
+      setLoadError(false);
+      setIsLoading(false);
+    }
+    setOpen(next);
+  };
 
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-6xl">
-        {isLoading ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            Memuat detail task...
-          </div>
-        ) : !task || task.id !== taskId ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            Task tidak ditemukan.
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+        <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-8 sm:pr-16">
+          {currentTask && <div className="text-xs font-medium text-muted-foreground">{currentTask.taskCode}</div>}
+          <DialogTitle className="break-words text-xl leading-snug [overflow-wrap:anywhere] sm:text-2xl">
+            {currentTask?.title ?? "Detail Task"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">Properti, diskusi, referensi, brief, dan aktivitas task.</DialogDescription>
+          {isLoading && currentTask && <p role="status" className="text-xs text-muted-foreground">Memperbarui detail task...</p>}
+        </DialogHeader>
+        {!currentTask ? (
+          <div className="space-y-3 px-5 py-12 text-center text-sm text-muted-foreground" role="status">
+            <p>{loadError ? "Gagal memuat detail task." : "Memuat detail task..."}</p>
+            {loadError && <Button type="button" variant="outline" onClick={fetchTask}>Coba lagi</Button>}
           </div>
         ) : (
-          <>
-            <DialogHeader>
-              <div className="text-xs text-muted-foreground">
-                {task.taskCode}
-              </div>
-
-              <DialogTitle className="text-2xl">{task.title}</DialogTitle>
-            </DialogHeader>
-
-            <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-              <div className="min-w-0 space-y-6">
-                <section className="space-y-2">
-                  <h3 className="font-medium">Deskripsi</h3>
-
-                  <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                    {task.description || "Belum ada deskripsi."}
-                  </p>
-                </section>
-
-                <Separator />
-
-                <TaskSubtaskSection
-                  task={task}
-                  subtasks={task.subtasks}
-                  permissions={permissions}
-                  onRefresh={fetchTask}
-                />
-
-                <Separator />
-
-                <TaskChecklistSection
-                  taskId={task.id}
-                  items={task.checklists}
-                  permissions={permissions}
-                  onRefresh={fetchTask}
-                />
-
-                <Separator />
-
-                <TaskBriefSection key={task.id} task={task} permissions={permissions} onRefresh={fetchTask} />
-
-                <Separator />
-
-                <TaskCommentSection
-                  key={task.id}
-                  taskId={task.id}
-                  canCreateComments={task.canCreateComments === true}
-                  comments={task.comments}
-                  permissions={permissions}
-                  onRefresh={fetchTask}
-                />
-
-                <Separator />
-
-                <TaskAttachmentSection
-                  taskId={task.id}
-                  permissions={permissions}
-                  attachments={task.attachments}
-                  onRefresh={fetchTask}
-                />
-
-                <Separator />
-
-                <TaskActivitySection taskId={task.id} />
-              </div>
-
-              <aside className="space-y-4 rounded-lg border p-4">
-                <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground">Project</div>
-                  <div className="text-sm font-medium">{task.project.name}</div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground">Status</div>
-                  <Badge variant="outline">{task.status}</Badge>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground">Priority</div>
-                  <Badge variant="secondary">{task.priority}</Badge>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <UserRound className="size-3" />
-                    Assignee
-                  </div>
-
-                  <div className="text-sm">
-                    {task.assignee?.name ?? "Unassigned"}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <CalendarDays className="size-3" />
-                    Due Date
-                  </div>
-
-                  <div className="text-sm">
-                    {task.dueDate
-                      ? new Date(task.dueDate).toLocaleDateString("id-ID")
-                      : "-"}
-                  </div>
-                </div>
-              </aside>
+          <div key={currentTask.id} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8">
+            <div className="mx-auto min-w-0 max-w-3xl space-y-6">
+              <section aria-label="Task properties" className="space-y-2 text-sm">
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3"><span className="text-muted-foreground">Project</span><span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">{currentTask.project.name}</span></div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="text-muted-foreground">Status</span><div><Badge variant="outline">{currentTask.status}</Badge></div></div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="text-muted-foreground">Priority</span><div><Badge variant="secondary">{currentTask.priority}</Badge></div></div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><UserRound className="size-3.5" aria-hidden="true"/>Assignee</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{currentTask.assignee?.name ?? "Unassigned"}</span></div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden="true"/>Due Date</span><span>{currentTask.dueDate ? new Date(currentTask.dueDate).toLocaleDateString("id-ID") : "-"}</span></div>
+              </section>
+              <Separator />
+              <TaskCommentSection taskId={currentTask.id} supportsMentions={currentTask.supportsCommentMentions === true} canCreateComments={currentTask.canCreateComments === true} comments={currentTask.comments} permissions={permissions} onRefresh={fetchTask} />
+              <Separator />
+              <TaskBriefSection task={currentTask} permissions={permissions} onRefresh={fetchTask} />
+              <Separator />
+              <section className="min-w-0 space-y-2">
+                <h3 className="font-medium">Deskripsi</h3>
+                <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">{currentTask.description || "Belum ada deskripsi."}</p>
+              </section>
+              <Separator />
+              <TaskAttachmentSection taskId={currentTask.id} permissions={permissions} attachments={currentTask.attachments} onRefresh={fetchTask} />
+              <Separator />
+              <TaskSubtaskSection task={currentTask} subtasks={currentTask.subtasks} permissions={permissions} onRefresh={fetchTask} />
+              <Separator />
+              <TaskChecklistSection taskId={currentTask.id} items={currentTask.checklists} permissions={permissions} onRefresh={fetchTask} />
+              <Separator />
+              <TaskActivitySection taskId={currentTask.id} />
             </div>
-          </>
+          </div>
         )}
       </DialogContent>
     </Dialog>
