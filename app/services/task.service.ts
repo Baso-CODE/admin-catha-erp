@@ -87,7 +87,11 @@ export interface TaskChecklistItem {
   updatedAt: string;
 }
 
+export interface TaskMentionOption { id: string; name: string; email: string; }
+export interface TaskCommentMention { userId: string; label: string; start: number; end: number; }
+
 export interface TaskCommentItem {
+  mentions?: TaskCommentMention[] | null;
   parentCommentId?: string | null;
   deletedAt?: string | null;
   canUpdate?: boolean;
@@ -131,8 +135,10 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  supportsCommentMentions?: boolean;
   canCreateComments?: boolean;
   brief?: string | null;
+  briefDocument?: unknown;
   referenceUrls?: string[];
   canEditBrief?: boolean;
   subtasks: TaskSubtask[];
@@ -186,6 +192,7 @@ export interface CreateTaskPayload {
 
 export interface UpdateTaskPayload {
   brief?: string | null;
+  briefDocument?: unknown;
   referenceUrls?: string[];
   expectedUpdatedAt?: string;
   title?: string;
@@ -228,11 +235,14 @@ export interface UpdateTaskChecklistPayload {
 }
 
 export interface CreateTaskCommentPayload {
+  mentions?: TaskCommentMention[];
   parentCommentId?: string | null;
   comment: string;
 }
 
 export interface UpdateTaskCommentPayload {
+  mentions?: TaskCommentMention[];
+  expectedUpdatedAt?: string;
   comment: string;
 }
 
@@ -357,6 +367,11 @@ export const taskService = {
     return apiClient<ApiMessageResponse>(`/task-checklists/${id}`, {
       method: "DELETE",
     });
+  },
+
+  async getTaskMentionOptions(taskId: string, q: string, signal?: AbortSignal): Promise<TaskMentionOption[]> {
+    const response = await apiClient<ApiResponse<TaskMentionOption[]>>(`/tasks/${encodeURIComponent(taskId)}/mention-options?q=${encodeURIComponent(q)}`, { signal });
+    return response.data;
   },
 
   async getTaskComments(taskId: string): Promise<TaskCommentItem[]> {
