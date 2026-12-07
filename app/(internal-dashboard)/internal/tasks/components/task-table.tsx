@@ -30,9 +30,12 @@ import {
   type TaskColumnId,
 } from "./task-table-preferences";
 import { TaskTableProperties } from "./task-table-properties";
+import type { CustomCatalog } from "@/app/services/task-custom-fields.service";
+import { CustomColumnSettings, CustomFieldAddButton, CustomFieldCell, useCustomColumns } from "./task-custom-table";
 import type { TaskInlineMutation } from "./use-task-inline-update";
 
 interface TaskTableProps {
+  customCatalog?: CustomCatalog | null;
   tasks: TaskItem[];
   permissions: string[];
   assignees: TaskAssigneeOption[];
@@ -145,6 +148,7 @@ function ColumnResizeHandle({
 }
 
 export function TaskTable({
+  customCatalog,
   tasks,
   permissions,
   assignees,
@@ -157,6 +161,9 @@ export function TaskTable({
   onBulk,
 }: TaskTableProps) {
   const controller = useTaskTablePreferences(userId);
+  const customFields=customCatalog?.fields.filter(f=>!f.archivedAt)??[];
+  const customColumns=useCustomColumns(userId,customFields);
+  const showAdd=customCatalog?.canManage===true;
   const { preferences, ready, resizeColumn } = controller;
   const [preview, setPreview] = useState<{
     id: TaskColumnId;
@@ -204,7 +211,7 @@ export function TaskTable({
   }
   const totalWidth = visible.reduce(
     (sum, id) => sum + widthOf(id),
-    (hasActions ? 56 : 0) + (canSelect ? 44 : 0),
+    (hasActions ? 56 : 0) + (canSelect ? 44 : 0) + customColumns.visible.reduce((sum,f)=>sum+customColumns.pref.widths[f.id],0) + (showAdd?130:0),
   );
 
   function renderCell(
@@ -293,6 +300,7 @@ export function TaskTable({
   return (
     <div className="w-full min-w-0 max-w-full space-y-2">
       <TaskTableProperties controller={controller} />
+      {customCatalog&&<div className="flex flex-wrap justify-end gap-2"><CustomColumnSettings fields={customFields} columns={customColumns}/></div>}
       {canSelect && selectedTasks.length > 0 && (
         <TaskBulkToolbar
           key={selectionKey}
@@ -320,6 +328,8 @@ export function TaskTable({
               {visible.map((id) => (
                 <col key={id} style={{ width: widthOf(id) }} />
               ))}
+              {customColumns.visible.map(f=><col key={f.id} style={{width:customColumns.pref.widths[f.id]}}/>)}
+              {showAdd&&<col style={{width:130}}/>}
               {hasActions && <col style={{ width: 56 }} />}
             </colgroup>
             <thead className="border-b bg-muted/30">
@@ -367,6 +377,8 @@ export function TaskTable({
                     />
                   </th>
                 ))}
+                {customColumns.visible.map(f=><th scope="col" key={f.id} className="px-3 py-2 text-left text-xs font-medium break-words">{f.name}</th>)}
+                {showAdd&&<th scope="col"><CustomFieldAddButton catalog={customCatalog??null} disabled={bulkDisabled}/></th>}
                 {hasActions && (
                   <th scope="col">
                     <span className="sr-only">Aksi</span>
@@ -405,6 +417,8 @@ export function TaskTable({
                         {renderCell(id, originalTask, task, pending)}
                       </td>
                     ))}
+                    {customColumns.visible.map(f=><td key={f.id} className="px-2 py-2 align-middle [overflow-wrap:anywhere]"><CustomFieldCell key={`${task.id}:${f.id}`} field={f} task={originalTask} fields={customFields} disabled={pending||bulkDisabled} canUpdate={canUpdate}/></td>)}
+                    {showAdd&&<td/>}
                     {hasActions && (
                       <td className="px-1 py-2 text-center">
                         <DropdownMenu>
@@ -468,7 +482,7 @@ export function TaskTable({
                 <tr>
                   <td
                     colSpan={
-                      visible.length + Number(hasActions) + Number(canSelect)
+                      visible.length + Number(hasActions) + Number(canSelect) + customColumns.visible.length + Number(showAdd)
                     }
                     className="p-8 text-center">
                     <p className="text-sm font-medium">Task tidak ditemukan</p>

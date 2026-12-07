@@ -31,6 +31,7 @@ import { TaskBoardWorkspace } from "./components/task-board-workspace";
 import { TaskList } from "./components/task-list";
 import { TASK_PERMISSIONS } from "./components/task-permissions";
 import { TaskTable } from "./components/task-table";
+import { CUSTOM_CHANGED, CustomQueryControls, useCustomCatalog, type CustomQuery } from "./components/task-custom-table";
 
 import {
   TaskToolbar,
@@ -84,6 +85,10 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const searchPending = debouncedSearch !== filters.search.trim();
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const {catalog:customCatalog,error:customCatalogError}=useCustomCatalog(refreshKey);
+  const customQuery=useMemo<CustomQuery>(()=>{const params=new URLSearchParams(urlQuery);const dir=params.get("customSortOrder");return {customFilters:params.get("customFilters")||undefined,customSortId:params.get("customSortId")||undefined,customSortOrder:dir==="asc"||dir==="desc"?dir:undefined};},[urlQuery]);
+  useEffect(()=>{const changed=()=>setRefreshKey(n=>n+1);window.addEventListener(CUSTOM_CHANGED,changed);return()=>window.removeEventListener(CUSTOM_CHANGED,changed);},[]);
+  const applyCustomQuery=(next:CustomQuery)=>{const params=new URLSearchParams(window.location.search);for(const key of ["customFilters","customSortId","customSortOrder"] as const){const value=next[key];if(value)params.set(key,value);else params.delete(key);}params.delete("page");window.history.pushState(null,"",pathname+(params.size?"?"+params.toString():""));};
   const bulkLock = useRef(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkReport, setBulkReport] = useState<{
@@ -113,6 +118,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const query = useMemo<TaskQuery>(
     () => ({
       search: debouncedSearch || undefined,
+      ...(view === "table" ? {includeCustomFields:"true" as const,...customQuery} : {}),
 
       status: filters.status === "ALL" ? undefined : filters.status,
 
@@ -132,6 +138,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     }),
     [
       debouncedSearch,
+      customQuery,
       filters.status,
       filters.priority,
       filters.clientId,
@@ -202,7 +209,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
                 return [];
               }
 
-              return [updatedTask];
+              return [{...updatedTask,customFieldValues:task.customFieldValues}];
             }),
           },
         };
@@ -551,6 +558,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           onReset={handleResetFilters}
         />
 
+        {view==="table"&&<>{customCatalogError&&<p role="alert" className="text-xs text-destructive">Custom fields: {customCatalogError}</p>}<CustomQueryControls key={JSON.stringify(customQuery)} fields={customCatalog?.fields.filter(f=>!f.archivedAt)??[]} current={customQuery} onApply={applyCustomQuery} disabled={mutation.hasPending||bulkBusy}/></>}
+        {view!=="table"&&(customQuery.customFilters||customQuery.customSortId)&&<p className="text-xs text-muted-foreground">Custom filter dan sort hanya diterapkan pada Table View.</p>}
         {refreshing && (
           <p role="status" className="text-xs text-muted-foreground">
             Menyinkronkan perubahan...
@@ -635,6 +644,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           </div>
         ) : view === "table" ? (
           <TaskTable
+            customCatalog={customCatalog}
             key={userId}
             userId={userId}
             selectionKey={JSON.stringify([userId, urlQuery, refreshKey])}
@@ -678,7 +688,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           !error &&
           permissions.includes(TASK_PERMISSIONS.CREATE) &&
           !filters.search.trim() &&
-          !filters.assigneeId && (
+          !filters.assigneeId && !customQuery.customFilters && (
             <TaskQuickCreate
               key={`${filters.clientId}:${quickProjectId}`}
               projectId={quickProjectId}
