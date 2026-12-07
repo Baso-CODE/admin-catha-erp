@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import type { CustomValue } from "./task-custom-fields.service";
 
 export type TaskStatus =
   | "TODO"
@@ -47,6 +48,7 @@ export interface TaskProject {
 }
 
 export interface TaskItem {
+  customFieldValues?: {fieldId:string;value:CustomValue}[];
   id: string;
   taskCode: string;
   title: string;
@@ -163,6 +165,10 @@ export interface TaskClientOption {
 }
 
 export interface TaskQuery {
+  includeCustomFields?: "true";
+  customFilters?: string;
+  customSortId?: string;
+  customSortOrder?: "asc" | "desc";
   clientId?: string;
   search?: string;
   projectId?: string;
