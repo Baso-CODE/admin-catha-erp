@@ -124,7 +124,7 @@ export function moveTableColumn(
   return { ...preferences, order };
 }
 
-export function useTaskTablePreferences(userId: string) {
+export function useTaskTablePreferences(userId: string, controlled?: unknown, onChange?: (next:TaskTablePreferences)=>void) {
   const storageKey = `catha:task-table:v1:${userId}`;
   const [preferences, setPreferences] = useState(defaultTablePreferences);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -150,12 +150,13 @@ export function useTaskTablePreferences(userId: string) {
     setLoadedKey(storageKey);
   }, [storageKey]);
 
-  const ready = loadedKey === storageKey;
-  const current = ready ? preferences : defaultTablePreferences();
+  const ready = controlled !== undefined || loadedKey === storageKey;
+  const current = controlled !== undefined ? normalizeTablePreferences(controlled) : ready ? preferences : defaultTablePreferences();
 
   function commit(next: TaskTablePreferences) {
     if (!ready) return;
     const normalized = normalizeTablePreferences(next);
+    if (controlled !== undefined) { onChange?.(normalized); return; }
     setPreferences(normalized);
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(normalized));

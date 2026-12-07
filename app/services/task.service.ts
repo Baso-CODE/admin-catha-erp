@@ -184,6 +184,8 @@ export interface TaskQuery {
 }
 
 export interface CreateTaskPayload {
+  templateId?: string;
+  templateVersion?: string;
   title: string;
   description?: string;
   projectId: string;

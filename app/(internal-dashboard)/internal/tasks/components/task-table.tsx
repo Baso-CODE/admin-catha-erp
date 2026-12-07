@@ -10,7 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { SavedViewConfig, ColumnSnapshot } from "@/app/services/task-saved-views.service";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskModal } from "./edit-task-modal";
 import { TaskBulkToolbar } from "./task-bulk-toolbar";
@@ -35,6 +36,9 @@ import { CustomColumnSettings, CustomFieldAddButton, CustomFieldCell, useCustomC
 import type { TaskInlineMutation } from "./use-task-inline-update";
 
 interface TaskTableProps {
+  savedColumns?: SavedViewConfig["columns"];
+  onSavedColumnChange?: (kind:"builtin"|"custom",value:ColumnSnapshot)=>void;
+  onColumnSnapshot?: (columns:SavedViewConfig["columns"])=>void;
   customCatalog?: CustomCatalog | null;
   tasks: TaskItem[];
   permissions: string[];
@@ -148,6 +152,7 @@ function ColumnResizeHandle({
 }
 
 export function TaskTable({
+  savedColumns,onSavedColumnChange,onColumnSnapshot,
   customCatalog,
   tasks,
   permissions,
@@ -160,9 +165,10 @@ export function TaskTable({
   bulkDisabled,
   onBulk,
 }: TaskTableProps) {
-  const controller = useTaskTablePreferences(userId);
+  const controller = useTaskTablePreferences(userId,savedColumns?.builtin,next=>onSavedColumnChange?.("builtin",next));
   const customFields=customCatalog?.fields.filter(f=>!f.archivedAt)??[];
-  const customColumns=useCustomColumns(userId,customFields);
+  const customColumns=useCustomColumns(userId,customFields,savedColumns?.custom,next=>onSavedColumnChange?.("custom",next));
+  useEffect(()=>{if(controller.ready&&customColumns.ready&&customCatalog)onColumnSnapshot?.({builtin:controller.preferences,custom:customColumns.pref});},[controller.ready,controller.preferences,customColumns.ready,customColumns.pref,customCatalog,onColumnSnapshot]);
   const showAdd=customCatalog?.canManage===true;
   const { preferences, ready, resizeColumn } = controller;
   const [preview, setPreview] = useState<{
