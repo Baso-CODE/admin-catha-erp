@@ -15,9 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { LayoutGrid, List, RotateCcw, Search, Table2 } from "lucide-react";
+import { CalendarDays, LayoutGrid, List, RotateCcw, Search, Table2 } from "lucide-react";
 
-export type TaskViewMode = "table" | "board" | "list";
+export type TaskViewMode = "table" | "board" | "list" | "calendar";
 
 export interface TaskToolbarFilters {
   search: string;
@@ -61,6 +61,7 @@ const VIEWS = [
     label: "List",
     icon: List,
   },
+  { value: "calendar", label: "Calendar", icon: CalendarDays },
 ] as const;
 
 export function TaskToolbar({
