@@ -53,6 +53,8 @@ import {
   useSavedViews,
 } from "./components/task-saved-view-tabs";
 import { TaskTable } from "./components/task-table";
+import { CalendarMonthControls, TaskCalendar } from "./components/task-calendar";
+import { calendarMonthFromUrl } from "./components/calendar-contract";
 import { TaskTemplatesManager } from "./components/task-templates-manager";
 
 import {
@@ -101,6 +103,14 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   );
 
   const { view, filters, page } = workspace;
+  const calendarMonth = calendarMonthFromUrl(searchParams.get("calendarMonth"));
+  const pageSize = view === "calendar" ? 100 : PAGE_SIZE;
+  const changeCalendarMonth = (month: string) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("calendarMonth", month);
+    params.delete("page");
+    window.history.pushState(null, "", pathname + (params.size ? "?" + params.toString() : ""));
+  };
 
   const debouncedSearch = useDebounce(filters.search.trim(), 400);
 
@@ -273,9 +283,10 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const query = useMemo<TaskQuery>(
     () => ({
       search: debouncedSearch || undefined,
-      ...(view === "table"
+      ...(view === "table" || view === "calendar"
         ? { includeCustomFields: "true" as const, ...customQuery }
         : {}),
+      ...(view === "calendar" ? { calendarMonth } : {}),
 
       status: filters.status === "ALL" ? undefined : filters.status,
 
@@ -291,7 +302,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       sortOrder: view === "board" ? "asc" : filters.sortOrder,
 
       page,
-      limit: PAGE_SIZE,
+      limit: pageSize,
     }),
     [
       debouncedSearch,
@@ -304,6 +315,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       filters.sortBy,
       filters.sortOrder,
       view,
+      calendarMonth,
+      pageSize,
       page,
     ],
   );
@@ -584,8 +597,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const rangeLabel =
     tasks.length === 0
       ? "0 task pada halaman ini"
-      : `${(page - 1) * PAGE_SIZE + 1}-${Math.min(
-          page * PAGE_SIZE,
+      : `${(page - 1) * pageSize + 1}-${Math.min(
+          page * pageSize,
           total,
         )} dari ${total} task`;
 
@@ -740,7 +753,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           onReset={handleResetFilters}
         />
 
-        {view === "table" && (
+        {(view === "table" || view === "calendar") && (
           <>
             {customCatalogError && (
               <p role="alert" className="text-xs text-destructive">
@@ -756,12 +769,13 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             />
           </>
         )}
-        {view !== "table" &&
+        {view !== "table" && view !== "calendar" &&
           (customQuery.customFilters || customQuery.customSortId) && (
             <p className="text-xs text-muted-foreground">
-              Custom filter dan sort hanya diterapkan pada Table View.
+              Custom filter dan sort hanya diterapkan pada Table atau Calendar View.
             </p>
           )}
+        {view === "calendar" && <CalendarMonthControls month={calendarMonth} onMonthChange={changeCalendarMonth} disabled={mutation.hasPending || bulkBusy}/>}
         {refreshing && (
           <p role="status" className="text-xs text-muted-foreground">
             Menyinkronkan perubahan...
@@ -787,7 +801,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             </p>
 
             <p className="text-xs text-muted-foreground">
-              {view === "list" ? "List View" : "Table View"}
+              {view === "calendar" ? "Calendar View" : view === "list" ? "List View" : "Table View"}
             </p>
           </div>
         )}
@@ -844,6 +858,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               Coba lagi
             </Button>
           </div>
+        ) : view === "calendar" ? (
+          <TaskCalendar month={calendarMonth} tasks={tasks} catalog={customCatalog} permissions={permissions} disabled={bulkBusy || refreshing || mutation.hasPending} total={total} page={page} totalPages={totalPages} onFirstPage={()=>changePage(1)}/>
         ) : view === "table" ? (
           <TaskTable
             customCatalog={customCatalog}

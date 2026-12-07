@@ -14,7 +14,7 @@ export const DEFAULT_TASK_FILTERS: TaskToolbarFilters = {
   sortOrder: "desc",
 };
 
-const VIEWS = ["table", "board", "list"] as const;
+const VIEWS = ["table", "board", "list", "calendar"] as const;
 
 const STATUSES = [
   "ALL",

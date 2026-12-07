@@ -165,6 +165,7 @@ export interface TaskClientOption {
 }
 
 export interface TaskQuery {
+  calendarMonth?: string;
   includeCustomFields?: "true";
   customFilters?: string;
   customSortId?: string;
