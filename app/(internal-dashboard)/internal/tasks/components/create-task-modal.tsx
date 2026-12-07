@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { taskTemplateService, type TaskTemplate, type TemplateSummary } from "@/app/services/task-templates.service";
 import { toast } from "sonner";
 
 import { projectService } from "@/app/services/project.service";
@@ -54,6 +55,26 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   const [dueDate, setDueDate] = useState("");
 
   const [submitted, setSubmitted] = useState(false);
+  const [templates,setTemplates]=useState<TemplateSummary[]>([]);
+  const [template,setTemplate]=useState<TaskTemplate|null>(null);
+  const [templateLoading,setTemplateLoading]=useState(false);
+  const [templateError,setTemplateError]=useState("");
+  const templateSeq=useRef(0),templateLock=useRef(false);
+  const submitLock=useRef(false);
+  useEffect(()=>{
+    if(!open)return;
+    let active=true;setTemplates([]);setTemplateError("");
+    taskTemplateService.list().then(result=>{if(active)setTemplates(result.templates.filter(t=>!t.archivedAt));}).catch(e=>{if(active)setTemplateError(e instanceof Error?e.message:"Gagal memuat templates.");});
+    return()=>{active=false;templateSeq.current++;templateLock.current=false;};
+  },[open]);
+  async function selectTemplate(id:string){
+    if(templateLock.current||submitLock.current)return;
+    if(!id){setTemplate(null);setTemplateError("");return;}
+    const n=++templateSeq.current;templateLock.current=true;setTemplateLoading(true);setTemplateError("");setTemplate(null);
+    try{const next=await taskTemplateService.get(id);if(n!==templateSeq.current)return;if(next.archivedAt)throw Error("Template sudah diarsipkan.");setTemplate(next);setTitle(next.config.title);setDescription(next.config.description);setPriority(next.config.priority);setStatus("TODO");}
+    catch(e){if(n===templateSeq.current)setTemplateError(e instanceof Error?e.message:"Gagal memuat template.");}
+    finally{if(n===templateSeq.current){templateLock.current=false;setTemplateLoading(false);}}
+  }
 
   const titleError = submitted
     ? title.trim().length < 2
@@ -94,6 +115,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   }, [open]);
 
   const resetForm = () => {
+    templateSeq.current++;templateLock.current=false;setTemplate(null);setTemplateLoading(false);setTemplateError("");
     setTitle("");
     setDescription("");
     setProjectId("");
@@ -107,7 +129,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (isSubmitting) return;
+    if (isSubmitting || submitLock.current || templateLock.current) return;
 
     setSubmitted(true);
 
@@ -123,9 +145,11 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
     }
 
     try {
+      submitLock.current=true;
       setIsSubmitting(true);
 
       await taskService.createTask({
+        ...(template?{templateId:template.id,templateVersion:template.updatedAt}:{}),
         title: normalizedTitle,
         description: description.trim() || undefined,
         projectId,
@@ -149,6 +173,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
 
       return;
     } finally {
+      submitLock.current=false;
       setIsSubmitting(false);
     }
 
@@ -159,7 +184,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (isSubmitting) return;
+        if (isSubmitting || submitLock.current || templateLock.current) return;
 
         setOpen(value);
 
@@ -189,6 +214,16 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+            <section className="space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
+              <Label htmlFor="task-template">Template (opsional)</Label>
+              <select id="task-template" className="w-full rounded-md border bg-background px-3 py-2" value={template?.id??""} disabled={isSubmitting||templateLoading} onChange={e=>void selectTemplate(e.target.value)}>
+                <option value="">Tanpa template</option>{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              {templateLoading&&<p role="status">Memuat template...</p>}
+              {templateError&&<p role="alert" className="text-destructive">{templateError}</p>}
+              {template&&<p className="break-words text-xs text-muted-foreground">{template.config.checklist.length} checklist · {template.config.customValues.length} custom defaults · {template.config.referenceUrls.length} references{template.config.briefDocument?" · Rich brief":""}. Judul, deskripsi dan priority dapat disesuaikan. Pilih project dan assignee secara manual.</p>}
+              <p className="text-xs text-muted-foreground">Menghapus pilihan template mempertahankan isian form, tetapi tidak menyalin brief, checklist, referensi atau defaults.</p>
+            </section>
             <div className="min-w-0 space-y-2">
               <Label htmlFor="title">
                 Judul Task <span className="text-destructive">*</span>
@@ -198,7 +233,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
                 id="title"
                 value={title}
                 maxLength={200}
-                disabled={isSubmitting}
+                disabled={isSubmitting||templateLoading}
                 aria-required="true"
                 aria-invalid={!!titleError}
                 aria-describedby={titleError ? "task-title-error" : undefined}
@@ -223,7 +258,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
                 id="description"
                 value={description}
                 rows={5}
-                disabled={isSubmitting}
+                disabled={isSubmitting||templateLoading}
                 className="h-32 max-h-48 resize-y overflow-y-auto [field-sizing:fixed]"
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Deskripsi task..."
@@ -238,7 +273,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               <Select
                 value={projectId}
                 onValueChange={setProjectId}
-                disabled={isSubmitting}>
+                disabled={isSubmitting||templateLoading}>
                 <SelectTrigger
                   id="task-project"
                   className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
@@ -275,7 +310,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               <Select
                 value={assigneeId}
                 onValueChange={setAssigneeId}
-                disabled={isSubmitting}>
+                disabled={isSubmitting||templateLoading}>
                 <SelectTrigger
                   id="task-assignee"
                   className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
@@ -305,7 +340,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
                 <Select
                   value={priority}
                   onValueChange={(value) => setPriority(value as TaskPriority)}
-                  disabled={isSubmitting}>
+                  disabled={isSubmitting||templateLoading}>
                   <SelectTrigger
                     id="task-priority"
                     className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
@@ -326,7 +361,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
                 <Select
                   value={status}
                   onValueChange={(value) => setStatus(value as TaskStatus)}
-                  disabled={isSubmitting}>
+                  disabled={isSubmitting||templateLoading}>
                   <SelectTrigger
                     id="task-status"
                     className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
@@ -351,7 +386,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
                 id="dueDate"
                 type="date"
                 value={dueDate}
-                disabled={isSubmitting}
+                disabled={isSubmitting||templateLoading}
                 onChange={(e) => setDueDate(e.target.value)}
               />
             </div>
@@ -361,7 +396,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
             <Button
               type="button"
               variant="outline"
-              disabled={isSubmitting}
+              disabled={isSubmitting||templateLoading}
               onClick={() => {
                 resetForm();
                 setOpen(false);
@@ -369,7 +404,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               Batal
             </Button>
 
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting||templateLoading}>
               {isSubmitting ? "Menyimpan..." : "Simpan Task"}
             </Button>
           </div>

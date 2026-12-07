@@ -26,12 +26,34 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { usePathname, useSearchParams } from "next/navigation";
 
+import type {
+  ColumnSnapshot,
+  SavedView,
+  SavedViewConfig,
+} from "@/app/services/task-saved-views.service";
 import { CreateTaskModal } from "./components/create-task-modal";
 import { TaskBoardWorkspace } from "./components/task-board-workspace";
+import {
+  CUSTOM_CHANGED,
+  CustomQueryControls,
+  useCustomCatalog,
+  type CustomQuery,
+} from "./components/task-custom-table";
 import { TaskList } from "./components/task-list";
 import { TASK_PERMISSIONS } from "./components/task-permissions";
+import {
+  SAVED_VIEW_PARAM,
+  applyViewUrl,
+  captureViewParams,
+  normalizeViewColumns,
+  readBrowserColumns,
+} from "./components/task-saved-view-state";
+import {
+  TaskSavedViewTabs,
+  useSavedViews,
+} from "./components/task-saved-view-tabs";
 import { TaskTable } from "./components/task-table";
-import { CUSTOM_CHANGED, CustomQueryControls, useCustomCatalog, type CustomQuery } from "./components/task-custom-table";
+import { TaskTemplatesManager } from "./components/task-templates-manager";
 
 import {
   TaskToolbar,
@@ -85,10 +107,140 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const searchPending = debouncedSearch !== filters.search.trim();
 
   const [refreshKey, setRefreshKey] = useState(0);
-  const {catalog:customCatalog,error:customCatalogError}=useCustomCatalog(refreshKey);
-  const customQuery=useMemo<CustomQuery>(()=>{const params=new URLSearchParams(urlQuery);const dir=params.get("customSortOrder");return {customFilters:params.get("customFilters")||undefined,customSortId:params.get("customSortId")||undefined,customSortOrder:dir==="asc"||dir==="desc"?dir:undefined};},[urlQuery]);
-  useEffect(()=>{const changed=()=>setRefreshKey(n=>n+1);window.addEventListener(CUSTOM_CHANGED,changed);return()=>window.removeEventListener(CUSTOM_CHANGED,changed);},[]);
-  const applyCustomQuery=(next:CustomQuery)=>{const params=new URLSearchParams(window.location.search);for(const key of ["customFilters","customSortId","customSortOrder"] as const){const value=next[key];if(value)params.set(key,value);else params.delete(key);}params.delete("page");window.history.pushState(null,"",pathname+(params.size?"?"+params.toString():""));};
+  const { catalog: customCatalog, error: customCatalogError } =
+    useCustomCatalog(refreshKey);
+  const savedViews = useSavedViews(userId);
+  const activeViewId =
+    new URLSearchParams(urlQuery).get(SAVED_VIEW_PARAM) ?? "";
+  const activeSavedView = savedViews.catalog?.views.find(
+    (v) => v.id === activeViewId,
+  );
+  const [savedDraft, setSavedDraft] = useState<{
+    id: string;
+    version: string;
+    userId: string;
+    columns: SavedViewConfig["columns"];
+  } | null>(null);
+  const [viewEpoch, setViewEpoch] = useState(0);
+  const draftMatches =
+    savedDraft?.id === activeSavedView?.id && savedDraft?.userId === userId;
+  const savedColumns = activeSavedView
+    ? draftMatches && savedDraft
+      ? savedDraft.columns
+      : activeSavedView.config.columns
+    : undefined;
+  const savedViewStale =
+    !!activeSavedView &&
+    draftMatches &&
+    savedDraft?.version !== activeSavedView.updatedAt;
+  useEffect(() => {
+    if (activeSavedView)
+      setSavedDraft((old) =>
+        old?.id === activeSavedView.id && old.userId === userId
+          ? old
+          : {
+              id: activeSavedView.id,
+              version: activeSavedView.updatedAt,
+              userId,
+              columns: activeSavedView.config.columns,
+            },
+      );
+    else if (!activeViewId) setSavedDraft(null);
+  }, [activeSavedView, activeViewId, userId]);
+  const columnScope = JSON.stringify([userId, activeViewId, viewEpoch]);
+  const columnSnapshot = useRef<{
+    scope: string;
+    columns: SavedViewConfig["columns"];
+  } | null>(null);
+  const activateSavedView = (selected: SavedView | null) => {
+    setSavedDraft(
+      selected
+        ? {
+            id: selected.id,
+            version: selected.updatedAt,
+            userId,
+            columns: selected.config.columns,
+          }
+        : null,
+    );
+    setViewEpoch((n) => n + 1);
+    window.history.pushState(
+      null,
+      "",
+      applyViewUrl(pathname, window.location.search, selected),
+    );
+  };
+  const updateSavedColumn = (
+    kind: "builtin" | "custom",
+    value: ColumnSnapshot,
+  ) => {
+    if (!activeSavedView) return;
+    setSavedDraft((old) => {
+      const current =
+        old?.id === activeSavedView.id && old.userId === userId
+          ? old
+          : {
+              id: activeSavedView.id,
+              version: activeSavedView.updatedAt,
+              userId,
+              columns: activeSavedView.config.columns,
+            };
+      return { ...current, columns: { ...current.columns, [kind]: value } };
+    });
+  };
+  const captureSavedView = (): SavedViewConfig => {
+    if (!customCatalog) throw Error("Katalog custom field belum tersedia.");
+    if (savedViewStale)
+      throw Error(
+        "View telah berubah. Klik ulang tab untuk memuat versi terbaru.",
+      );
+    if (activeViewId && !activeSavedView)
+      throw Error("Saved view tidak tersedia. Pilih All Tasks dahulu.");
+    const ids = customCatalog.fields
+      .filter((f) => !f.archivedAt)
+      .map((f) => f.id);
+    const columns =
+      savedColumns ??
+      (columnSnapshot.current?.scope === columnScope
+        ? columnSnapshot.current.columns
+        : readBrowserColumns(userId, ids));
+    return {
+      params: captureViewParams(window.location.search),
+      columns: normalizeViewColumns(columns, ids),
+    };
+  };
+  const customQuery = useMemo<CustomQuery>(() => {
+    const params = new URLSearchParams(urlQuery);
+    const dir = params.get("customSortOrder");
+    return {
+      customFilters: params.get("customFilters") || undefined,
+      customSortId: params.get("customSortId") || undefined,
+      customSortOrder: dir === "asc" || dir === "desc" ? dir : undefined,
+    };
+  }, [urlQuery]);
+  useEffect(() => {
+    const changed = () => setRefreshKey((n) => n + 1);
+    window.addEventListener(CUSTOM_CHANGED, changed);
+    return () => window.removeEventListener(CUSTOM_CHANGED, changed);
+  }, []);
+  const applyCustomQuery = (next: CustomQuery) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const key of [
+      "customFilters",
+      "customSortId",
+      "customSortOrder",
+    ] as const) {
+      const value = next[key];
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    params.delete("page");
+    window.history.pushState(
+      null,
+      "",
+      pathname + (params.size ? "?" + params.toString() : ""),
+    );
+  };
   const bulkLock = useRef(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkReport, setBulkReport] = useState<{
@@ -110,15 +262,20 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const canReadProjects = permissions.includes("project.read");
 
   const visibleProjects = filters.clientId
-    ? projects.filter(project => project.clientId === filters.clientId)
+    ? projects.filter((project) => project.clientId === filters.clientId)
     : projects;
-  const quickProjectId = !filters.clientId || visibleProjects.some(project => project.value === filters.projectId)
-    ? filters.projectId : "";
+  const quickProjectId =
+    !filters.clientId ||
+    visibleProjects.some((project) => project.value === filters.projectId)
+      ? filters.projectId
+      : "";
 
   const query = useMemo<TaskQuery>(
     () => ({
       search: debouncedSearch || undefined,
-      ...(view === "table" ? {includeCustomFields:"true" as const,...customQuery} : {}),
+      ...(view === "table"
+        ? { includeCustomFields: "true" as const, ...customQuery }
+        : {}),
 
       status: filters.status === "ALL" ? undefined : filters.status,
 
@@ -209,7 +366,9 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
                 return [];
               }
 
-              return [{...updatedTask,customFieldValues:task.customFieldValues}];
+              return [
+                { ...updatedTask, customFieldValues: task.customFieldValues },
+              ];
             }),
           },
         };
@@ -540,6 +699,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               />
             </Button>
 
+            {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
             <PermissionGuard
               permissions={permissions}
               required={TASK_PERMISSIONS.CREATE}>
@@ -548,6 +708,28 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           </div>
         </div>
 
+        <TaskSavedViewTabs
+          store={savedViews}
+          activeId={activeViewId}
+          activate={activateSavedView}
+          capture={captureSavedView}
+          disabled={mutation.hasPending || bulkBusy}
+          canCapture={
+            !!customCatalog &&
+            !loading &&
+            !refreshing &&
+            !searchPending &&
+            !error &&
+            !savedViewStale &&
+            (!activeViewId || !!activeSavedView)
+          }
+        />
+        {savedViewStale && (
+          <p role="alert" className="text-sm text-destructive">
+            View telah berubah. Klik ulang tab untuk memuat konfigurasi terbaru
+            sebelum menyimpan.
+          </p>
+        )}
         <TaskToolbar
           view={view}
           filters={filters}
@@ -558,8 +740,28 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           onReset={handleResetFilters}
         />
 
-        {view==="table"&&<>{customCatalogError&&<p role="alert" className="text-xs text-destructive">Custom fields: {customCatalogError}</p>}<CustomQueryControls key={JSON.stringify(customQuery)} fields={customCatalog?.fields.filter(f=>!f.archivedAt)??[]} current={customQuery} onApply={applyCustomQuery} disabled={mutation.hasPending||bulkBusy}/></>}
-        {view!=="table"&&(customQuery.customFilters||customQuery.customSortId)&&<p className="text-xs text-muted-foreground">Custom filter dan sort hanya diterapkan pada Table View.</p>}
+        {view === "table" && (
+          <>
+            {customCatalogError && (
+              <p role="alert" className="text-xs text-destructive">
+                Custom fields: {customCatalogError}
+              </p>
+            )}
+            <CustomQueryControls
+              key={JSON.stringify(customQuery)}
+              fields={customCatalog?.fields.filter((f) => !f.archivedAt) ?? []}
+              current={customQuery}
+              onApply={applyCustomQuery}
+              disabled={mutation.hasPending || bulkBusy}
+            />
+          </>
+        )}
+        {view !== "table" &&
+          (customQuery.customFilters || customQuery.customSortId) && (
+            <p className="text-xs text-muted-foreground">
+              Custom filter dan sort hanya diterapkan pada Table View.
+            </p>
+          )}
         {refreshing && (
           <p role="status" className="text-xs text-muted-foreground">
             Menyinkronkan perubahan...
@@ -645,7 +847,12 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         ) : view === "table" ? (
           <TaskTable
             customCatalog={customCatalog}
-            key={userId}
+            savedColumns={savedColumns}
+            onSavedColumnChange={updateSavedColumn}
+            onColumnSnapshot={(columns) => {
+              columnSnapshot.current = { scope: columnScope, columns };
+            }}
+            key={columnScope}
             userId={userId}
             selectionKey={JSON.stringify([userId, urlQuery, refreshKey])}
             bulkDisabled={bulkBusy || refreshing || mutation.hasPending}
@@ -688,7 +895,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           !error &&
           permissions.includes(TASK_PERMISSIONS.CREATE) &&
           !filters.search.trim() &&
-          !filters.assigneeId && !customQuery.customFilters && (
+          !filters.assigneeId &&
+          !customQuery.customFilters && (
             <TaskQuickCreate
               key={`${filters.clientId}:${quickProjectId}`}
               projectId={quickProjectId}
@@ -700,7 +908,11 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               priority={
                 filters.priority === "ALL" ? "MEDIUM" : filters.priority
               }
-              disabled={mutation.hasPending || refreshing || (Boolean(filters.clientId) && isFilterLoading)}
+              disabled={
+                mutation.hasPending ||
+                refreshing ||
+                (Boolean(filters.clientId) && isFilterLoading)
+              }
               onSuccess={refreshTasks}
             />
           )}
