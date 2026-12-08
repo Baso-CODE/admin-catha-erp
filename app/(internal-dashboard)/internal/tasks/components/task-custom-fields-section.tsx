@@ -1,4 +1,5 @@
 "use client";
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CUSTOM_FIELD_TYPES, customFieldService, type CustomField, type CustomFieldType, type CustomOption, type CustomPerson, type CustomTaskState, type CustomValue } from "@/app/services/task-custom-fields.service";
@@ -33,8 +34,8 @@ export function ValueInput({field,value,onChange,taskId,platform,platformValue,d
   if(field.type==="SELECT")return <select id={inputId} aria-label={field.name} className={control} disabled={disabled} value={ids[0]??""} onChange={e=>onChange(e.target.value||null)}><option value="">Empty</option>{options.map(o=><option value={o.id} key={o.id}>{optionLabel(o)}</option>)}</select>;
   return <div role="group" aria-label={field.name} className="flex flex-wrap gap-2">{options.length===0&&<span className="text-xs text-muted-foreground">Belum ada pilihan. Pilih platform terlebih dahulu bila diperlukan.</span>}{options.map(o=><label key={o.id} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs"><input type="checkbox" checked={ids.includes(o.id)} disabled={disabled} onChange={e=>{const next=e.target.checked?[...ids,o.id]:ids.filter(id=>id!==o.id);onChange(next.length?next:null);}}/>{optionLabel(o)}</label>)}</div>;
  }
- const type=field.type==="NUMBER"?"number":field.type==="DATE"?"date":field.type==="EMAIL"?"email":field.type==="URL"?"url":field.type==="PHONE"?"tel":"text";
- return <input id={inputId} aria-label={field.name} className={control} type={type} step={type==="number"?"any":undefined} maxLength={2000} disabled={disabled} value={typeof value==="string"||typeof value==="number"?value:""} onChange={e=>onChange(e.target.value===""?null:type==="number"?e.target.valueAsNumber:e.target.value)}/>;
+ const type=field.type==="NUMBER"?"number":field.type==="EMAIL"?"email":field.type==="URL"?"url":field.type==="PHONE"?"tel":"text";
+ return (field.type==="DATE"?<AdminDatePicker kind="date" id={inputId} aria-label={field.name} value={typeof value==="string"?value:""} disabled={disabled} onValueChange={v=>onChange(v||null)} />:<input id={inputId} aria-label={field.name} className={control} type={type} step={type==="number"?"any":undefined} maxLength={2000} disabled={disabled} value={typeof value==="string"||typeof value==="number"?value:""} onChange={e=>onChange(e.target.value===""?null:type==="number"?e.target.valueAsNumber:e.target.value)}/>);
 }
 export function DefinitionEditor({field,platform,onClose,onSave,busy}:{field:CustomField|null;platform?:CustomField;onClose:()=>void;onSave:(body:unknown,id?:string)=>Promise<void>;busy:boolean}){
  const [name,setName]=useState(field?.name??"");const [type,setType]=useState<CustomFieldType>(field?.type??"TEXT");const [options,setOptions]=useState<CustomOption[]>(field?.options??[]);

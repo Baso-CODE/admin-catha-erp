@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { projectReportService } from "@/app/services/project-report.service";
 import type { ProjectStatus } from "@/app/services/project.service";
 import type {
@@ -534,23 +535,11 @@ export default function ProjectReportPageClient({ canViewFinancial }: Props) {
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium">Dari Tanggal</label>
-          <Input
-            type="date"
-            value={draft.dateFrom}
-            onChange={(event) =>
-              setDraft((prev) => ({ ...prev, dateFrom: event.target.value }))
-            }
-          />
+          <AdminDatePicker kind="date"  value={draft.dateFrom} onValueChange={cathaDateValue => setDraft((prev) => ({ ...prev, dateFrom: cathaDateValue }))} />
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium">Sampai Tanggal</label>
-          <Input
-            type="date"
-            value={draft.dateTo}
-            onChange={(event) =>
-              setDraft((prev) => ({ ...prev, dateTo: event.target.value }))
-            }
-          />
+          <AdminDatePicker kind="date"  value={draft.dateTo} onValueChange={cathaDateValue => setDraft((prev) => ({ ...prev, dateTo: cathaDateValue }))} />
         </div>
         <div className="flex items-end gap-2">
           <Button type="submit" className="flex-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import {
   contractService,
   type ContractItem,
@@ -256,13 +257,7 @@ export function RecurringBillingForm({ billing, initialContractId }: Props) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="nextRunDate">Tanggal Billing Berikutnya</Label>
-            <Input
-              id="nextRunDate"
-              type="datetime-local"
-              value={nextRunDate}
-              onChange={(event) => setNextRunDate(event.target.value)}
-              required
-            />
+            <AdminDatePicker kind="datetime-local" id="nextRunDate" required value={nextRunDate} onValueChange={cathaDateValue => setNextRunDate(cathaDateValue)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="dueDays">Jatuh Tempo (Hari)</Label>

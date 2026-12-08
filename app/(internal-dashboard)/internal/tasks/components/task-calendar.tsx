@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import type { TaskItem } from "@/app/services/task.service";
 import type { CustomCatalog, CustomField } from "@/app/services/task-custom-fields.service";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function CalendarMonthControls({month,onMonthChange,disabled}:{month:stri
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={()=>onMonthChange(today.slice(0,7))}>Bulan ini</Button>
       <Button type="button" variant="outline" size="icon" aria-label="Bulan berikutnya" disabled={disabled||!next} onClick={()=>{if(next)onMonthChange(next);}}><ChevronRight className="size-4"/></Button>
       <label className="sr-only" htmlFor="catha-calendar-month">Pilih bulan publikasi</label>
-      <input id="catha-calendar-month" type="month" className="min-w-0 rounded-md border bg-background px-2 py-1.5 text-sm" min="1900-01" max="2199-12" value={month} disabled={disabled} onChange={e=>{if(/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)&&e.target.value>="1900-01"&&e.target.value<="2199-12")onMonthChange(e.target.value);}}/>
+      <AdminDatePicker kind="month" id="catha-calendar-month" className="min-w-0 rounded-md border bg-background px-2 py-1.5 text-sm" min="1900-01" max="2199-12" disabled={disabled} value={month} onValueChange={cathaDateValue => {if(/^\d{4}-(0[1-9]|1[0-2])$/.test(cathaDateValue)&&cathaDateValue>="1900-01"&&cathaDateValue<="2199-12")onMonthChange(cathaDateValue);}} />
     </div>
   </section>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { revenueReportService } from "@/app/services/revenue-report.service";
 import type {
   RevenueBreakdown,
@@ -8,7 +9,6 @@ import type {
 } from "@/app/types/revenue-report.type";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -599,32 +599,18 @@ export default function RevenueReportPageClient() {
         className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-6">
         <div className="space-y-1">
           <label className="text-sm font-medium">Dari Tanggal</label>
-          <Input
-            type="date"
-            required
-            value={draft.dateFrom}
-            onChange={(event) =>
-              setDraft((previous) => ({
+          <AdminDatePicker kind="date" required value={draft.dateFrom} onValueChange={cathaDateValue => setDraft((previous) => ({
                 ...previous,
-                dateFrom: event.target.value,
-              }))
-            }
-          />
+                dateFrom: cathaDateValue,
+              }))} />
         </div>
 
         <div className="space-y-1">
           <label className="text-sm font-medium">Sampai Tanggal</label>
-          <Input
-            type="date"
-            required
-            value={draft.dateTo}
-            onChange={(event) =>
-              setDraft((previous) => ({
+          <AdminDatePicker kind="date" required value={draft.dateTo} onValueChange={cathaDateValue => setDraft((previous) => ({
                 ...previous,
-                dateTo: event.target.value,
-              }))
-            }
-          />
+                dateTo: cathaDateValue,
+              }))} />
         </div>
 
         <div className="space-y-1">

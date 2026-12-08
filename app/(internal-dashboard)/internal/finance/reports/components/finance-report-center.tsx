@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { ClientItem, clientService } from "@/app/services/client.service";
 import { financeReportService } from "@/app/services/finance-report.service";
 import {
@@ -269,21 +270,12 @@ export function FinanceReportCenter({ permissions }: FinanceReportCenterProps) {
 
             <div className="space-y-2">
               <Label>Tanggal Awal</Label>
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(event) => setDateFrom(event.target.value)}
-              />
+              <AdminDatePicker kind="date"  value={dateFrom} onValueChange={cathaDateValue => setDateFrom(cathaDateValue)} />
             </div>
 
             <div className="space-y-2">
               <Label>Tanggal Akhir</Label>
-              <Input
-                type="date"
-                min={dateFrom || undefined}
-                value={dateTo}
-                onChange={(event) => setDateTo(event.target.value)}
-              />
+              <AdminDatePicker kind="date" min={dateFrom || undefined} value={dateTo} onValueChange={cathaDateValue => setDateTo(cathaDateValue)} />
             </div>
 
             {hasClientAccess && (

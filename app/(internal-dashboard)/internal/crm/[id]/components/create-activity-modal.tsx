@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
@@ -274,12 +276,7 @@ export function CreateActivityModal({
             <div className="space-y-2">
               <Label htmlFor="activityDate">Activity Date</Label>
 
-              <Input
-                id="activityDate"
-                type="datetime-local"
-                disabled={loading}
-                {...register("activityDate")}
-              />
+              <CathaDateController control={control} name={"activityDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="datetime-local" id="activityDate" disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.activityDate && (
                 <p className="text-xs text-destructive">
@@ -291,12 +288,7 @@ export function CreateActivityModal({
             <div className="space-y-2">
               <Label htmlFor="nextFollowUp">Next Follow Up</Label>
 
-              <Input
-                id="nextFollowUp"
-                type="datetime-local"
-                disabled={loading}
-                {...register("nextFollowUp")}
-              />
+              <CathaDateController control={control} name={"nextFollowUp"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="datetime-local" id="nextFollowUp" disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.nextFollowUp && (
                 <p className="text-xs text-destructive">

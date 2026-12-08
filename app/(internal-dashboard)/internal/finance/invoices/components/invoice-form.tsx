@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -422,31 +423,19 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
               <div className="space-y-2">
                 <Label>Tanggal Invoice</Label>
 
-                <Input
-                  type="date"
-                  value={form.invoiceDate}
-                  onChange={(event) =>
-                    setForm((prev) => ({
+                <AdminDatePicker kind="date"  value={form.invoiceDate} onValueChange={cathaDateValue => setForm((prev) => ({
                       ...prev,
-                      invoiceDate: event.target.value,
-                    }))
-                  }
-                />
+                      invoiceDate: cathaDateValue,
+                    }))} />
               </div>
 
               <div className="space-y-2">
                 <Label>Due Date</Label>
 
-                <Input
-                  type="date"
-                  value={form.dueDate}
-                  onChange={(event) =>
-                    setForm((prev) => ({
+                <AdminDatePicker kind="date"  value={form.dueDate} onValueChange={cathaDateValue => setForm((prev) => ({
                       ...prev,
-                      dueDate: event.target.value,
-                    }))
-                  }
-                />
+                      dueDate: cathaDateValue,
+                    }))} />
               </div>
 
               <div className="space-y-2">

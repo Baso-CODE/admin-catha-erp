@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FilePlus2, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -45,6 +47,7 @@ export function CreateProposalModal({
   const [loading, setLoading] = useState(false);
 
   const {
+    control: cathaDateControl,
     register,
     handleSubmit,
     reset,
@@ -172,12 +175,7 @@ export function CreateProposalModal({
             <div className="space-y-2">
               <Label htmlFor="proposalDate">Proposal Date</Label>
 
-              <Input
-                id="proposalDate"
-                type="date"
-                disabled={loading}
-                {...register("proposalDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"proposalDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="proposalDate" disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.proposalDate && (
                 <p className="text-xs text-destructive">
@@ -189,12 +187,7 @@ export function CreateProposalModal({
             <div className="space-y-2">
               <Label htmlFor="validUntil">Valid Until</Label>
 
-              <Input
-                id="validUntil"
-                type="date"
-                disabled={loading}
-                {...register("validUntil")}
-              />
+              <CathaDateController control={cathaDateControl} name={"validUntil"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="validUntil" disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.validUntil && (
                 <p className="text-xs text-destructive">

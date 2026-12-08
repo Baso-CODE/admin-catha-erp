@@ -1,4 +1,5 @@
 "use client";
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { useCallback,useEffect,useRef,useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,8 @@ export default function EmailManagementClient(){
       <label className="space-y-1 text-sm">Search<Input value={filters.search} onChange={e=>setFilters(f=>({...f,search:e.target.value}))} placeholder="Subject, recipient, project ID" maxLength={200}/></label>
       <label className="space-y-1 text-sm">Status<select className="block h-9 w-full rounded-md border bg-background px-2" value={filters.status} onChange={e=>setFilters(f=>({...f,status:e.target.value}))}><option value="">All</option>{emailStatuses.map(s=><option key={s}>{s}</option>)}</select></label>
       <label className="space-y-1 text-sm">Mode<select className="block h-9 w-full rounded-md border bg-background px-2" value={filters.mode} onChange={e=>setFilters(f=>({...f,mode:e.target.value}))}><option value="">All</option><option value="test">Test</option><option value="live">Live</option></select></label>
-      <label className="space-y-1 text-sm">From (WIB)<Input type="date" value={filters.from} onChange={e=>setFilters(f=>({...f,from:e.target.value}))}/></label>
-      <label className="space-y-1 text-sm">To (WIB)<Input type="date" value={filters.to} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></label>
+      <label className="space-y-1 text-sm">From (WIB)<AdminDatePicker kind="date"  value={filters.from} onValueChange={cathaDateValue => setFilters(f=>({...f,from:cathaDateValue}))} /></label>
+      <label className="space-y-1 text-sm">To (WIB)<AdminDatePicker kind="date"  value={filters.to} onValueChange={cathaDateValue => setFilters(f=>({...f,to:cathaDateValue}))} /></label>
       <div className="flex items-end gap-2"><Button type="submit">Apply</Button><Button type="button" variant="outline" onClick={()=>{setFilters(initial);setQuery({...initial});}}>Reset</Button></div>
     </form>
     {error&&<div role="alert" className="rounded-lg border p-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={()=>void refresh()}>Retry</Button></div>}

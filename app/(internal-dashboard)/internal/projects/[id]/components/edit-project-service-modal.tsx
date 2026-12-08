@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
@@ -21,7 +23,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const schema = z
@@ -61,6 +62,7 @@ export function EditProjectServiceModal({
   const [open, setOpen] = useState(false);
 
   const {
+    control: cathaDateControl,
     register,
     handleSubmit,
     reset,
@@ -143,21 +145,13 @@ export function EditProjectServiceModal({
             <div className="space-y-2">
               <Label htmlFor={`service-start-${item.id}`}>Start Date</Label>
 
-              <Input
-                id={`service-start-${item.id}`}
-                type="date"
-                {...register("startDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`service-start-${item.id}`} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor={`service-end-${item.id}`}>End Date</Label>
 
-              <Input
-                id={`service-end-${item.id}`}
-                type="date"
-                {...register("endDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"endDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`service-end-${item.id}`} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.endDate && (
                 <p className="text-xs text-destructive">

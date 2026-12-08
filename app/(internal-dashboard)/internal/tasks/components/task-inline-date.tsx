@@ -1,13 +1,12 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 
 import type { TaskItem } from "@/app/services/task.service";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
 import {
   Popover,
   PopoverContent,
@@ -140,16 +139,7 @@ export function TaskInlineDate({
         <form onSubmit={handleSave} className="space-y-3">
           <p className="text-sm font-medium">{label}</p>
 
-          <Input
-            type="date"
-            aria-label={label}
-            aria-invalid={invalid}
-            value={draft}
-            disabled={disabled}
-            min={property === "dueDate" ? otherDate || undefined : undefined}
-            max={property === "startDate" ? otherDate || undefined : undefined}
-            onChange={(event) => setDraft(event.target.value)}
-          />
+          <AdminDatePicker kind="date" aria-label={label} aria-invalid={invalid} disabled={disabled} min={property === "dueDate" ? otherDate || undefined : undefined} max={property === "startDate" ? otherDate || undefined : undefined} value={draft} onValueChange={cathaDateValue => setDraft(cathaDateValue)} />
 
           {invalid && (
             <p role="alert" className="text-xs text-destructive">
