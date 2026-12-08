@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -263,16 +264,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
             <div className="space-y-2">
               <Label>Tanggal Pembayaran</Label>
 
-              <Input
-                type="date"
-                value={form.paymentDate}
-                onChange={(event) =>
-                  setForm((prev) => ({
+              <AdminDatePicker kind="date"  value={form.paymentDate} onValueChange={cathaDateValue => setForm((prev) => ({
                     ...prev,
-                    paymentDate: event.target.value,
-                  }))
-                }
-              />
+                    paymentDate: cathaDateValue,
+                  }))} />
             </div>
 
             <div className="space-y-2">

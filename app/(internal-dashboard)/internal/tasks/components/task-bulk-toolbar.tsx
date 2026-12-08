@@ -1,9 +1,9 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { useState } from "react";
 import { ListChecks, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { TaskItem, TaskStatus, TaskPriority } from "@/app/services/task.service";
@@ -89,7 +89,7 @@ export function TaskBulkToolbar({ selected, assignees, canUpdate, canAssign, can
           </Select>
         )}
         {action === "deadline" && <>
-          <Input type="date" aria-label="Deadline baru" className="w-full sm:w-44" value={value} onChange={(event) => setValue(event.target.value)} disabled={disabled || clearDeadline} />
+          <AdminDatePicker kind="date" aria-label="Deadline baru" className="w-full sm:w-44" disabled={disabled || clearDeadline} value={value} onValueChange={cathaDateValue => setValue(cathaDateValue)} />
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={clearDeadline} onChange={(event) => setClearDeadline(event.target.checked)} disabled={disabled} /> Hapus deadline</label>
         </>}
         <Button type="button" variant={action === "delete" ? "destructive" : "default"} size="sm" disabled={disabled || !valid} onClick={prepare}>

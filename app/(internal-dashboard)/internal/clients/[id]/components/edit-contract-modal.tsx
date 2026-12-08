@@ -1,4 +1,6 @@
 "use client";
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Pencil } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
@@ -340,12 +342,7 @@ export function EditContractModal({
             <div className="space-y-2">
               <Label htmlFor={`start-${contract.id}`}>Start Date</Label>
 
-              <Input
-                id={`start-${contract.id}`}
-                type="date"
-                disabled={loading}
-                {...register("startDate")}
-              />
+              <CathaDateController control={control} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`start-${contract.id}`} disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.startDate && (
                 <p className="text-xs text-destructive">
@@ -357,12 +354,7 @@ export function EditContractModal({
             <div className="space-y-2">
               <Label htmlFor={`end-${contract.id}`}>End Date</Label>
 
-              <Input
-                id={`end-${contract.id}`}
-                type="date"
-                disabled={loading}
-                {...register("endDate")}
-              />
+              <CathaDateController control={control} name={"endDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`end-${contract.id}`} disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.endDate && (
                 <p className="text-xs text-destructive">

@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -181,12 +183,7 @@ export function EditProposalModal({
                 Proposal Date
               </Label>
 
-              <Input
-                id={`proposal-date-${proposal.id}`}
-                type="date"
-                disabled={loading}
-                {...register("proposalDate")}
-              />
+              <CathaDateController control={control} name={"proposalDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`proposal-date-${proposal.id}`} disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.proposalDate && (
                 <p className="text-xs text-destructive">
@@ -198,12 +195,7 @@ export function EditProposalModal({
             <div className="space-y-2">
               <Label htmlFor={`valid-until-${proposal.id}`}>Valid Until</Label>
 
-              <Input
-                id={`valid-until-${proposal.id}`}
-                type="date"
-                disabled={loading}
-                {...register("validUntil")}
-              />
+              <CathaDateController control={control} name={"validUntil"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`valid-until-${proposal.id}`} disabled={loading} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.validUntil && (
                 <p className="text-xs text-destructive">

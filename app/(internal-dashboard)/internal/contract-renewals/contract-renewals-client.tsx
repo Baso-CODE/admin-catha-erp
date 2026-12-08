@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import {
   contractRenewalService,
   CreateRenewalPayload,
@@ -562,36 +563,18 @@ export default function ContractRenewalsClient({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="renewal-start">Start Date</Label>
-                  <Input
-                    id="renewal-start"
-                    type="date"
-                    required
-                    min={dateOnly(selected.endDate)}
-                    value={form.startDate}
-                    onChange={(event) =>
-                      setForm((value) => ({
+                  <AdminDatePicker kind="date" id="renewal-start" required min={dateOnly(selected.endDate)} value={form.startDate} onValueChange={cathaDateValue => setForm((value) => ({
                         ...value,
-                        startDate: event.target.value,
-                      }))
-                    }
-                  />
+                        startDate: cathaDateValue,
+                      }))} />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="renewal-end">End Date</Label>
-                  <Input
-                    id="renewal-end"
-                    type="date"
-                    required
-                    min={form.startDate || undefined}
-                    value={form.endDate}
-                    onChange={(event) =>
-                      setForm((value) => ({
+                  <AdminDatePicker kind="date" id="renewal-end" required min={form.startDate || undefined} value={form.endDate} onValueChange={cathaDateValue => setForm((value) => ({
                         ...value,
-                        endDate: event.target.value,
-                      }))
-                    }
-                  />
+                        endDate: cathaDateValue,
+                      }))} />
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">

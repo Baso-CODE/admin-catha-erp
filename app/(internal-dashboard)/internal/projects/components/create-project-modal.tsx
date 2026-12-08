@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -84,6 +86,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
   const [isLoadingContracts, setIsLoadingContracts] = useState(false);
 
   const {
+    control: cathaDateControl,
     register,
     handleSubmit,
     setValue,
@@ -421,7 +424,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
             <div className="space-y-2">
               <Label htmlFor="start-date">Start Date</Label>
 
-              <Input id="start-date" type="date" {...register("startDate")} />
+              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="start-date" name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.startDate && (
                 <p className="text-xs text-destructive">
@@ -433,11 +436,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
             <div className="space-y-2">
               <Label htmlFor="target-end-date">Target End Date</Label>
 
-              <Input
-                id="target-end-date"
-                type="date"
-                {...register("targetEndDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"targetEndDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="target-end-date" name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.targetEndDate && (
                 <p className="text-xs text-destructive">

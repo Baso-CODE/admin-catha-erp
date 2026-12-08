@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { profitabilityService } from "@/app/services/profitability.service";
 import type {
   ProjectBudget,
@@ -424,14 +425,7 @@ export default function ProjectFinancialEntries({
               <>
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Tanggal Biaya</label>
-                  <Input
-                    type="date"
-                    required
-                    value={form.costDate}
-                    onChange={(event) =>
-                      updateForm("costDate", event.target.value)
-                    }
-                  />
+                  <AdminDatePicker kind="date" required value={form.costDate} onValueChange={cathaDateValue => updateForm("costDate", cathaDateValue)} />
                 </div>
 
                 <div className="space-y-2">

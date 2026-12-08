@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
@@ -95,6 +97,7 @@ export function EditProjectModal({
   const [isLoadingContracts, setIsLoadingContracts] = useState(false);
   const hasServices = (item._count?.services ?? 0) > 0;
   const {
+    control: cathaDateControl,
     register,
     handleSubmit,
     setValue,
@@ -396,29 +399,17 @@ export function EditProjectModal({
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor={`start-date-${item.id}`}>Start Date</Label>
-              <Input
-                id={`start-date-${item.id}`}
-                type="date"
-                {...register("startDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`start-date-${item.id}`} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor={`target-date-${item.id}`}>Target End Date</Label>
-              <Input
-                id={`target-date-${item.id}`}
-                type="date"
-                {...register("targetEndDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"targetEndDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`target-date-${item.id}`} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor={`actual-date-${item.id}`}>Actual End Date</Label>
-              <Input
-                id={`actual-date-${item.id}`}
-                type="date"
-                {...register("actualEndDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"actualEndDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id={`actual-date-${item.id}`} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
             </div>
           </div>
 

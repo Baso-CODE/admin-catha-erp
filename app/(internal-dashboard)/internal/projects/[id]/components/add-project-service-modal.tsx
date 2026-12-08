@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
+import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FolderTree, Loader2, Plus, Workflow } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -24,7 +26,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -75,6 +76,7 @@ export function AddProjectServiceModal({
   const [reloadKey, setReloadKey] = useState(0);
 
   const {
+    control: cathaDateControl,
     register,
     handleSubmit,
     setValue,
@@ -309,23 +311,13 @@ export function AddProjectServiceModal({
             <div className="space-y-2">
               <Label htmlFor="service-start-date">Start Date</Label>
 
-              <Input
-                id="service-start-date"
-                type="date"
-                disabled={isSubmitting}
-                {...register("startDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="service-start-date" disabled={isSubmitting} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="service-end-date">End Date</Label>
 
-              <Input
-                id="service-end-date"
-                type="date"
-                disabled={isSubmitting}
-                {...register("endDate")}
-              />
+              <CathaDateController control={cathaDateControl} name={"endDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="service-end-date" disabled={isSubmitting} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
               {errors.endDate && (
                 <p className="text-xs text-destructive">

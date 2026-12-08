@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import {
   CalendarDays,
   CheckCircle2,
@@ -492,15 +493,7 @@ export default function ContractRenewalBillingDialog({
                         First Billing Date
                       </Label>
 
-                      <Input
-                        id="billing-next-run"
-                        type="date"
-                        value={nextRunDate}
-                        min={dateOnly(contract.startDate)}
-                        max={dateOnly(contract.endDate)}
-                        onChange={(event) => setNextRunDate(event.target.value)}
-                        required
-                      />
+                      <AdminDatePicker kind="date" id="billing-next-run" min={dateOnly(contract.startDate)} max={dateOnly(contract.endDate)} required value={nextRunDate} onValueChange={cathaDateValue => setNextRunDate(cathaDateValue)} />
                     </div>
 
                     <div className="space-y-2">

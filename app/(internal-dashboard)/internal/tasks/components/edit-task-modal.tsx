@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { projectService } from "@/app/services/project.service";
 import {
   TaskItem,
@@ -254,11 +255,7 @@ export function EditTaskModal({
 
           <div className="space-y-2">
             <Label>Due Date</Label>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
+            <AdminDatePicker kind="date"  value={dueDate} onValueChange={cathaDateValue => setDueDate(cathaDateValue)} />
           </div>
 
           <div className="flex justify-end gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { ClientItem, clientService } from "@/app/services/client.service";
 import { performanceService } from "@/app/services/performance.service";
 import {
@@ -863,23 +864,11 @@ export default function PerformancePageClient({
                       }}>
                       <label className="space-y-1 text-xs">
                         <span>Start Date</span>
-                        <input
-                          className={inputClass}
-                          type="date"
-                          required
-                          value={start}
-                          onChange={(event) => setStart(event.target.value)}
-                        />
+                        <AdminDatePicker kind="date" className={inputClass} required value={start} onValueChange={cathaDateValue => setStart(cathaDateValue)} />
                       </label>
                       <label className="space-y-1 text-xs">
                         <span>End Date</span>
-                        <input
-                          className={inputClass}
-                          type="date"
-                          required
-                          value={end}
-                          onChange={(event) => setEnd(event.target.value)}
-                        />
+                        <AdminDatePicker kind="date" className={inputClass} required value={end} onValueChange={cathaDateValue => setEnd(cathaDateValue)} />
                       </label>
                       <button
                         className={primaryClass}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { clientKpiReportService } from "@/app/services/client-kpi-report.service";
 import type {
   ClientKpiFinancial,
@@ -362,28 +363,13 @@ export default function ClientKpiPageClient({
           <label htmlFor="client-kpi-from" className="text-sm font-medium">
             Dari Tanggal
           </label>
-          <Input
-            id="client-kpi-from"
-            type="date"
-            value={draft.dateFrom}
-            onChange={(e) =>
-              setDraft((x) => ({ ...x, dateFrom: e.target.value }))
-            }
-          />
+          <AdminDatePicker kind="date" id="client-kpi-from" value={draft.dateFrom} onValueChange={cathaDateValue => setDraft((x) => ({ ...x, dateFrom: cathaDateValue }))} />
         </div>
         <div className="space-y-1">
           <label htmlFor="client-kpi-to" className="text-sm font-medium">
             Sampai Tanggal
           </label>
-          <Input
-            id="client-kpi-to"
-            type="date"
-            min={draft.dateFrom || undefined}
-            value={draft.dateTo}
-            onChange={(e) =>
-              setDraft((x) => ({ ...x, dateTo: e.target.value }))
-            }
-          />
+          <AdminDatePicker kind="date" id="client-kpi-to" min={draft.dateFrom || undefined} value={draft.dateTo} onValueChange={cathaDateValue => setDraft((x) => ({ ...x, dateTo: cathaDateValue }))} />
         </div>
         <div className="flex items-end gap-2 sm:col-span-2">
           <Button

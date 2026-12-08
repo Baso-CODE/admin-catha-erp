@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { taskTemplateService, type TaskTemplate, type TemplateSummary } from "@/app/services/task-templates.service";
@@ -382,13 +383,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
             <div className="space-y-2">
               <Label htmlFor="dueDate">Due Date</Label>
 
-              <Input
-                id="dueDate"
-                type="date"
-                value={dueDate}
-                disabled={isSubmitting||templateLoading}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
+              <AdminDatePicker kind="date" id="dueDate" disabled={isSubmitting||templateLoading} value={dueDate} onValueChange={cathaDateValue => setDueDate(cathaDateValue)} />
             </div>
           </div>
 
