@@ -1,4 +1,5 @@
 "use client";
+import { sessionQuotationPdfFetch } from "@/lib/session-refresh";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -65,7 +66,7 @@ export function QuotationPreview({ quotationId }: { quotationId: string }) {
     if (exportLock.current || loading || !result?.model) return;
     exportLock.current = true; setBusy(true); setExportError("");
     try {
-      const response = await fetch(`/internal/quotation-preview/${encodeURIComponent(quotationId)}/pdf?expectedUpdatedAt=${encodeURIComponent(result.updatedAt)}&identityVersion=${encodeURIComponent(result.model.identity!.version)}`, { cache: "no-store", credentials: "same-origin" });
+      const response = await sessionQuotationPdfFetch(`/internal/quotation-preview/${encodeURIComponent(quotationId)}/pdf?expectedUpdatedAt=${encodeURIComponent(result.updatedAt)}&identityVersion=${encodeURIComponent(result.model.identity!.version)}`);
       if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf")) {
         const error = await response.json().catch(() => null);
         throw new Error(error?.message || "PDF gagal diunduh. Coba refresh preview.");

@@ -14,6 +14,7 @@ import { Bell, CheckCheck, CircleAlert, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { SessionExpiredError } from "@/lib/session-expiry";
 
 export function NotificationBell() {
   const router = useRouter();
@@ -32,8 +33,8 @@ export function NotificationBell() {
 
       setNotifications(response.data);
       setUnreadCount(response.meta.unreadCount);
-    } catch {
-      toast.error("Gagal mengambil notification");
+    } catch (error) {
+      if (!(error instanceof SessionExpiredError)) toast.error("Gagal mengambil notification");
     } finally {
       setLoading(false);
     }
