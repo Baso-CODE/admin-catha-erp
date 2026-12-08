@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import "server-only";
 
 export interface CurrentUser {
   id: string;
@@ -15,47 +16,19 @@ interface CurrentUserResponse {
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value;
-
-  console.log("SERVER TOKEN EXISTS:", Boolean(token));
-
-  if (!token) {
-    return null;
-  }
-
-  const apiUrl =
-    process.env.API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:8000";
-
+  const token = (await cookies()).get("token")?.value;
+  if (!token) return null;
+  const apiUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
   try {
     const response = await fetch(`${apiUrl}/auth/me`, {
-      method: "GET",
-      headers: {
-        Cookie: `token=${token}`,
-      },
-      cache: "no-store",
+      method: "GET", headers: { Cookie: `token=${token}` }, cache: "no-store", redirect: "error",
     });
-
-    console.log("AUTH ME STATUS:", response.status);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const result: CurrentUserResponse = await response.json();
-
-    console.log("AUTH USER:", result.data.email);
-    console.log("AUTH ROLES:", result.data.roles);
-
-    if (!result.success) {
-      return null;
-    }
-
+    if (response.status === 401) return null;
+    if (!response.ok) throw new Error("Pemeriksaan sesi belum tersedia.");
+    const result = await response.json() as CurrentUserResponse;
+    if (!result.success || !result.data?.id) throw new Error("Respons sesi tidak valid.");
     return result.data;
-  } catch (error) {
-    console.error("getCurrentUser error:", error);
-    return null;
+  } catch {
+    throw new Error("Pemeriksaan sesi belum tersedia. Coba lagi.");
   }
 }

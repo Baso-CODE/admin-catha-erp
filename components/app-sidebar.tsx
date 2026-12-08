@@ -2,6 +2,8 @@
 
 import { TASK_PERMISSIONS } from "@/app/(internal-dashboard)/internal/tasks/components/task-permissions";
 import { authService } from "@/app/services/auth.service";
+import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
+import { ShieldCheck } from "lucide-react";
 import { NavFavorites } from "@/components/nav-favorites";
 import { NavMain } from "@/components/nav-main";
 import { NavSecondary } from "@/components/nav-secondary";
@@ -337,6 +339,14 @@ export function AppSidebar({ permissions, ...props }: AppSidebarProps) {
 
       <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu>
+          {AUTH_REFRESH_ENABLED && (
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => router.push("/internal/security")} isActive={pathname === "/internal/security"} tooltip="Security & Sessions" className="justify-start gap-3">
+                <ShieldCheck className="size-4 shrink-0" />
+                <span>Security & Sessions</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}

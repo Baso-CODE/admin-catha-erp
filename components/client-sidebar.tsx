@@ -5,6 +5,8 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { authService } from "@/app/services/auth.service";
+import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
+import { ShieldCheck } from "lucide-react";
 import { NavMain } from "@/components/nav-main";
 import { NavSecondary } from "@/components/nav-secondary";
 import { TeamSwitcher } from "@/components/team-switcher";
@@ -145,6 +147,14 @@ export function ClientSidebar({ permissions, ...props }: ClientSidebarProps) {
 
       <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu>
+          {AUTH_REFRESH_ENABLED && (
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => router.push("/portal/security")} isActive={pathname === "/portal/security"} tooltip="Security & Sessions" className="justify-start gap-3">
+                <ShieldCheck className="size-4 shrink-0" />
+                <span>Security & Sessions</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}

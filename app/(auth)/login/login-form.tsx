@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export default function LoginForm() {
+export default function LoginForm({ sessionExpired = false }: { sessionExpired?: boolean }) {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -68,6 +68,11 @@ export default function LoginForm() {
         </CardHeader>
 
         <CardContent>
+          {sessionExpired && (
+            <p role="status" className="mb-4 rounded-md border border-border bg-muted p-3 text-sm text-foreground">
+              Sesi Anda telah berakhir atau tidak lagi valid. Silakan login kembali.
+            </p>
+          )}
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>

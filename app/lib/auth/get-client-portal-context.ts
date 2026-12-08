@@ -24,7 +24,7 @@ export async function getClientPortalContext(): Promise<ClientPortalContext | nu
     return null;
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  const baseUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
   if (!baseUrl) {
     throw new Error("NEXT_PUBLIC_API_URL belum dikonfigurasi.");
@@ -36,10 +36,14 @@ export async function getClientPortalContext(): Promise<ClientPortalContext | nu
       Cookie: `token=${token}`,
     },
     cache: "no-store",
+    redirect: "error",
   });
 
   if (!response.ok) {
-    return null;
+    const error = await response.json().catch(() => null);
+    // Only the explicit absence of a client contact is an internal-user signal.
+    if (response.status === 403 && error?.message === "Akun ini belum terhubung ke client portal.") return null;
+    throw new Error("Konteks akses client tidak tersedia atau tidak aktif.");
   }
 
   const result = (await response.json()) as {
@@ -47,5 +51,6 @@ export async function getClientPortalContext(): Promise<ClientPortalContext | nu
     data: ClientPortalContext;
   };
 
+  if (!result.success || !result.data?.userId || !result.data?.client?.id) throw new Error("Respons konteks client tidak valid.");
   return result.data;
 }

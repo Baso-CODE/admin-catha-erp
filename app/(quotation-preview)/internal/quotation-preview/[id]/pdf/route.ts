@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const noCache = { "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" };
 let rendering = false; // one expensive renderer per server process; no in-memory queue
 function fail(status: number, message: string) {
-  return Response.json({ success: false, message }, { status, headers: noCache });
+  return Response.json({ success: false, message, ...(status === 401 ? { code: "AUTH_TOKEN_INVALID" } : {}) }, { status, headers: noCache });
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

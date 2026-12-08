@@ -1,4 +1,7 @@
 import { cookies } from "next/headers";
+import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
+import { redirectMissingSession } from "@/lib/server-session-redirect";
+import { isAuthFailure } from "@/lib/session-expiry";
 
 import { Invoice } from "@/app/services/invoice.service";
 
@@ -12,6 +15,7 @@ export async function getInvoiceServer(id: string): Promise<Invoice | null> {
   const token = cookieStore.get("token")?.value;
 
   if (!token) {
+    if (AUTH_REFRESH_ENABLED) return redirectMissingSession();
     return null;
   }
 
@@ -20,18 +24,24 @@ export async function getInvoiceServer(id: string): Promise<Invoice | null> {
     process.env.NEXT_PUBLIC_API_URL ??
     "http://localhost:8000";
 
+  let response: Response;
   try {
-    const response = await fetch(`${apiUrl}/invoices/${id}`, {
+    response = await fetch(`${apiUrl}/invoices/${encodeURIComponent(id)}`, {
       method: "GET",
       headers: {
         Cookie: `token=${token}`,
       },
       cache: "no-store",
+      redirect: "error",
     });
+  } catch { return null; }
 
-    if (!response.ok) {
-      return null;
-    }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    if (AUTH_REFRESH_ENABLED && isAuthFailure(response.status, error)) return redirectMissingSession();
+    return null;
+  }
+  try {
 
     const result: InvoiceResponse = await response.json();
 

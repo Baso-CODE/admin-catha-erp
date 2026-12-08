@@ -1,25 +1,20 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { requestError } from "./session-expiry";
 
-export async function apiDownload(
-  endpoint: string,
-  filename: string,
-): Promise<void> {
-  const response = await fetch(`${API_URL}${endpoint}`, {
+import { sessionFetch } from "./session-refresh";
+
+export async function apiDownload(endpoint: string, filename: string): Promise<void> {
+  const response = await sessionFetch(endpoint, {
     method: "GET",
     credentials: "include",
     cache: "no-store",
   });
-
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
-
-    throw new Error(error?.message ?? `Download gagal (${response.status}).`);
+    const error: unknown = await response.json().catch(() => null);
+    throw requestError(response.status, error, endpoint, `Download gagal (${response.status}).`);
   }
-
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   try {
     link.href = url;
     link.download = filename;
