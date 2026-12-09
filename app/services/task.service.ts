@@ -48,6 +48,7 @@ export interface TaskProject {
 }
 
 export interface TaskItem {
+  dependencySummary?: { visibleTotal: number; visibleUnfinished: number };
   recurringOccurrence?: { scheduledFor: string } | null;
   customFieldValues?: {fieldId:string;value:CustomValue}[];
   id: string;

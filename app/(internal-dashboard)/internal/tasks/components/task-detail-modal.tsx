@@ -16,6 +16,9 @@ import { CalendarDays, UserRound } from "lucide-react";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { TaskBriefSection } from "./task-brief-section";
 import { TaskRecurringProvenance } from "./task-recurring-provenance";
+import { TaskDependencySection } from "./task-dependency-section";
+import { TaskDependencyGraph } from "./task-dependency-graph";
+import { taskTrail } from "./dependency-graph-layout";
 import { TaskCustomFieldsSection } from "./task-custom-fields-section";
 import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
@@ -31,6 +34,9 @@ interface TaskDetailModalProps {
 
 export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModalProps) {
   const [open, setOpen] = useState(false);
+  const [navigation, setNavigation] = useState({ root: taskId, trail: [taskId] });
+  const trail = navigation.root === taskId ? navigation.trail : [taskId];
+  const activeTaskId = trail[trail.length - 1];
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -42,7 +48,8 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
     setIsLoading(true);
     setLoadError(false);
     try {
-      const response = await taskService.getTaskById(taskId);
+      const response = await taskService.getTaskById(activeTaskId);
+      if (response.id !== activeTaskId) throw new Error("Task tidak sesuai.");
       if (version === requestVersion.current) setTask(response);
     } catch (error) {
       if (version === requestVersion.current) {
@@ -53,7 +60,7 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
     } finally {
       if (version === requestVersion.current) setIsLoading(false);
     }
-  }, [taskId]);
+  }, [activeTaskId]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,11 +68,17 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
     return () => { requestVersion.current++; };
   }, [open, fetchTask]);
 
-  const currentTask = task?.id === taskId ? task : null;
+  const currentTask = task?.id === activeTaskId ? task : null;
+  const navigate = (next: string[]) => {
+    requestVersion.current++; setTask(null); setLoadError(false); setIsLoading(true);
+    setNavigation({root:taskId,trail:next});
+  };
+  const openLinked = (id:string) => { if (id !== activeTaskId) navigate(taskTrail(trail,id)); };
   const handleOpenChange = (next: boolean) => {
     openRef.current = next;
     if (!next) {
       requestVersion.current++;
+      setNavigation({root:taskId,trail:[taskId]});
       setTask(null);
       setLoadError(false);
       setIsLoading(false);
@@ -78,6 +91,7 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-8 sm:pr-16">
+          {trail.length > 1 && <Button type="button" variant="ghost" size="sm" className="self-start" onClick={()=>navigate(trail.slice(0,-1))}>← Kembali ke task sebelumnya</Button>}
           {currentTask && <div className="text-xs font-medium text-muted-foreground">{currentTask.taskCode}</div>}
           <DialogTitle className="break-words text-xl leading-snug [overflow-wrap:anywhere] sm:text-2xl">
             {currentTask?.title ?? "Detail Task"}
@@ -101,6 +115,8 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
                 <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden="true"/>Due Date</span><span>{currentTask.dueDate ? new Date(currentTask.dueDate).toLocaleDateString("id-ID") : "-"}</span></div>
               </section>
               <TaskRecurringProvenance task={currentTask}/>
+              <TaskDependencySection key={currentTask.id} taskId={currentTask.id} permissions={permissions} onOpenTask={openLinked}/>
+              <TaskDependencyGraph key={currentTask.id} taskId={currentTask.id} onOpenTask={openLinked}/>
               <TaskCustomFieldsSection taskId={currentTask.id} taskUpdatedAt={currentTask.updatedAt} onRefresh={fetchTask} />
               <Separator />
               <TaskCommentSection taskId={currentTask.id} supportsMentions={currentTask.supportsCommentMentions === true} canCreateComments={currentTask.canCreateComments === true} comments={currentTask.comments} permissions={permissions} onRefresh={fetchTask} />

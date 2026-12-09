@@ -1,5 +1,6 @@
 "use client";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
+import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
 import type { TaskItem } from "@/app/services/task.service";
 
@@ -59,7 +60,7 @@ export function TaskList({
 
               <div className="ml-6 mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>{task.taskCode}</span>
-                <TaskRecurringIndicator task={task}/>
+                <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
 
                 <span>{task.project?.name ?? "—"}</span>
               </div>

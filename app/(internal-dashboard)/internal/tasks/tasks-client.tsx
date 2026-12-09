@@ -14,6 +14,7 @@ import { userService } from "@/app/services/userManagement.service";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/useDebounce";
+import { DEPENDENCIES_CHANGED } from "@/app/services/task-dependencies.service";
 
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
@@ -231,7 +232,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   useEffect(() => {
     const changed = () => setRefreshKey((n) => n + 1);
     window.addEventListener(CUSTOM_CHANGED, changed);
-    return () => window.removeEventListener(CUSTOM_CHANGED, changed);
+    window.addEventListener(DEPENDENCIES_CHANGED, changed);
+    return () => { window.removeEventListener(CUSTOM_CHANGED, changed); window.removeEventListener(DEPENDENCIES_CHANGED, changed); };
   }, []);
   const applyCustomQuery = (next: CustomQuery) => {
     const params = new URLSearchParams(window.location.search);

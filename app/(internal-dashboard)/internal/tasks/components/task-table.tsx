@@ -1,5 +1,6 @@
 "use client";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
+import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
 import type { BulkTaskAction } from "@/app/services/task-bulk.service";
 import type { TaskItem } from "@/app/services/task.service";
@@ -239,7 +240,7 @@ export function TaskTable({
               onSave={(title) => save(originalTask, { title })}
             />
             <p className="ml-6 mt-1 text-xs text-muted-foreground">
-              {task.taskCode} <TaskRecurringIndicator task={task}/>
+              {task.taskCode} <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
             </p>
           </>
         );
