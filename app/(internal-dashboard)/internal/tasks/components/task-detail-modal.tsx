@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { CalendarDays, UserRound } from "lucide-react";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { TaskBriefSection } from "./task-brief-section";
+import { TaskRecurringProvenance } from "./task-recurring-provenance";
 import { TaskCustomFieldsSection } from "./task-custom-fields-section";
 import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
@@ -99,6 +100,7 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
                 <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><UserRound className="size-3.5" aria-hidden="true"/>Assignee</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{currentTask.assignee?.name ?? "Unassigned"}</span></div>
                 <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden="true"/>Due Date</span><span>{currentTask.dueDate ? new Date(currentTask.dueDate).toLocaleDateString("id-ID") : "-"}</span></div>
               </section>
+              <TaskRecurringProvenance task={currentTask}/>
               <TaskCustomFieldsSection taskId={currentTask.id} taskUpdatedAt={currentTask.updatedAt} onRefresh={fetchTask} />
               <Separator />
               <TaskCommentSection taskId={currentTask.id} supportsMentions={currentTask.supportsCommentMentions === true} canCreateComments={currentTask.canCreateComments === true} comments={currentTask.comments} permissions={permissions} onRefresh={fetchTask} />

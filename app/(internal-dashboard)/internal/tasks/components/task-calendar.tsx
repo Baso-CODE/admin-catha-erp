@@ -1,4 +1,5 @@
 "use client";
+import { TaskRecurringIndicator } from "./task-recurring-indicator";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import type { TaskItem } from "@/app/services/task.service";
@@ -55,6 +56,7 @@ export function TaskCalendar({month,tasks,catalog,permissions,disabled,total,pag
             <div className="space-y-2">{entries.map(task=><article key={task.id} className={`min-w-0 space-y-1 rounded-md border border-l-[3px] bg-background p-2 ${statusClass[task.status]}`}>
               <TaskDetailModal taskId={task.id} permissions={permissions} trigger={<button type="button" disabled={disabled} className="block w-full break-words text-left text-xs font-medium [overflow-wrap:anywhere] hover:underline">{task.title}</button>}/>
               <p className="break-words text-[10px] text-muted-foreground">{task.taskCode} · {task.status.replaceAll("_"," ")}</p>
+              <TaskRecurringIndicator task={task}/>
               <p className="break-words text-[10px] [overflow-wrap:anywhere]">{task.project?.name??"—"} · {task.assignee?.name??"Unassigned"}</p>
               {platform&&<p className="break-words text-[10px] text-muted-foreground [overflow-wrap:anywhere]">{display(platform,valueFor(task,platform))}</p>}
               {category&&<p className="break-words text-[10px] text-muted-foreground [overflow-wrap:anywhere]">{display(category,valueFor(task,category),platform)}</p>}
