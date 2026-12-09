@@ -1,4 +1,5 @@
 "use client";
+import { TaskRecurringIndicator } from "./task-recurring-indicator";
 
 import {
   CalendarDays,
@@ -108,7 +109,7 @@ function BoardCard({ task, permissions, canManage, onMove }: BoardCardProps) {
       }`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] text-muted-foreground">{task.taskCode}</p>
+          <p className="text-[10px] text-muted-foreground">{task.taskCode} <TaskRecurringIndicator task={task}/></p>
 
           <TaskDetailModal
             taskId={task.id}

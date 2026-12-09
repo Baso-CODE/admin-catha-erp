@@ -713,6 +713,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             </Button>
 
             {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
+            {customCatalog?.canManage===true&&permissions.includes("task.read")&&permissions.includes("task.manage")&&permissions.includes("task.create")&&<Button asChild variant="outline"><a href="/internal/tasks/recurring">Recurring Tasks</a></Button>}
             <PermissionGuard
               permissions={permissions}
               required={TASK_PERMISSIONS.CREATE}>

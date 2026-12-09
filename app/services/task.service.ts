@@ -48,6 +48,7 @@ export interface TaskProject {
 }
 
 export interface TaskItem {
+  recurringOccurrence?: { scheduledFor: string } | null;
   customFieldValues?: {fieldId:string;value:CustomValue}[];
   id: string;
   taskCode: string;
@@ -137,6 +138,7 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  recurringSchedule?: { id: string; name: string; status: string; recurrence: unknown } | null;
   supportsCommentMentions?: boolean;
   canCreateComments?: boolean;
   brief?: string | null;
