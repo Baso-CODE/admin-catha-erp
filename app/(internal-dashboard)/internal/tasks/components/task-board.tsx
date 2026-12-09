@@ -1,5 +1,6 @@
 "use client";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
+import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
 import { TaskItem, TaskStatus, taskService } from "@/app/services/task.service";
 import { Badge } from "@/components/ui/badge";
@@ -123,7 +124,7 @@ function SortableTaskCard({
             <div className="space-y-3">
               <div>
                 <div className="text-xs text-muted-foreground">
-                  {task.taskCode} <TaskRecurringIndicator task={task}/>
+                  {task.taskCode} <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
                 </div>
 
                 <div className="mt-1 text-sm font-medium">{task.title}</div>
