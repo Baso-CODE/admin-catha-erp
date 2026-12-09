@@ -14,16 +14,16 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { CalendarDays, UserRound } from "lucide-react";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { TaskBriefSection } from "./task-brief-section";
-import { TaskRecurringProvenance } from "./task-recurring-provenance";
-import { TaskDependencySection } from "./task-dependency-section";
-import { TaskDependencyGraph } from "./task-dependency-graph";
 import { taskTrail } from "./dependency-graph-layout";
-import { TaskCustomFieldsSection } from "./task-custom-fields-section";
 import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
+import { TaskBriefSection } from "./task-brief-section";
 import { TaskChecklistSection } from "./task-checklist-section";
 import { TaskCommentSection } from "./task-comment-section";
+import { TaskCustomFieldsSection } from "./task-custom-fields-section";
+import { TaskDependencyGraph } from "./task-dependency-graph";
+import { TaskDependencySection } from "./task-dependency-section";
+import { TaskRecurringProvenance } from "./task-recurring-provenance";
 import { TaskSubtaskSection } from "./task-subtask-section";
 
 interface TaskDetailModalProps {
@@ -32,9 +32,16 @@ interface TaskDetailModalProps {
   trigger: ReactNode;
 }
 
-export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModalProps) {
+export function TaskDetailModal({
+  taskId,
+  trigger,
+  permissions,
+}: TaskDetailModalProps) {
   const [open, setOpen] = useState(false);
-  const [navigation, setNavigation] = useState({ root: taskId, trail: [taskId] });
+  const [navigation, setNavigation] = useState({
+    root: taskId,
+    trail: [taskId],
+  });
   const trail = navigation.root === taskId ? navigation.trail : [taskId];
   const activeTaskId = trail[trail.length - 1];
   const [task, setTask] = useState<TaskDetail | null>(null);
@@ -65,20 +72,27 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
   useEffect(() => {
     if (!open) return;
     void fetchTask();
-    return () => { requestVersion.current++; };
+    return () => {
+      requestVersion.current++;
+    };
   }, [open, fetchTask]);
 
   const currentTask = task?.id === activeTaskId ? task : null;
   const navigate = (next: string[]) => {
-    requestVersion.current++; setTask(null); setLoadError(false); setIsLoading(true);
-    setNavigation({root:taskId,trail:next});
+    requestVersion.current++;
+    setTask(null);
+    setLoadError(false);
+    setIsLoading(true);
+    setNavigation({ root: taskId, trail: next });
   };
-  const openLinked = (id:string) => { if (id !== activeTaskId) navigate(taskTrail(trail,id)); };
+  const openLinked = (id: string) => {
+    if (id !== activeTaskId) navigate(taskTrail(trail, id));
+  };
   const handleOpenChange = (next: boolean) => {
     openRef.current = next;
     if (!next) {
       requestVersion.current++;
-      setNavigation({root:taskId,trail:[taskId]});
+      setNavigation({ root: taskId, trail: [taskId] });
       setTask(null);
       setLoadError(false);
       setIsLoading(false);
@@ -91,48 +105,157 @@ export function TaskDetailModal({ taskId, trigger, permissions }: TaskDetailModa
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-8 sm:pr-16">
-          {trail.length > 1 && <Button type="button" variant="ghost" size="sm" className="self-start" onClick={()=>navigate(trail.slice(0,-1))}>← Kembali ke task sebelumnya</Button>}
-          {currentTask && <div className="text-xs font-medium text-muted-foreground">{currentTask.taskCode}</div>}
+          {trail.length > 1 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={() => navigate(trail.slice(0, -1))}>
+              ← Kembali ke task sebelumnya
+            </Button>
+          )}
+          {currentTask && (
+            <div className="text-xs font-medium text-muted-foreground">
+              {currentTask.taskCode}
+            </div>
+          )}
           <DialogTitle className="break-words text-xl leading-snug [overflow-wrap:anywhere] sm:text-2xl">
             {currentTask?.title ?? "Detail Task"}
           </DialogTitle>
-          <DialogDescription className="sr-only">Properti, diskusi, referensi, brief, dan aktivitas task.</DialogDescription>
-          {isLoading && currentTask && <p role="status" className="text-xs text-muted-foreground">Memperbarui detail task...</p>}
+          <DialogDescription className="sr-only">
+            Properti, diskusi, referensi, brief, dan aktivitas task.
+          </DialogDescription>
+          {isLoading && currentTask && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Memperbarui detail task...
+            </p>
+          )}
         </DialogHeader>
         {!currentTask ? (
-          <div className="space-y-3 px-5 py-12 text-center text-sm text-muted-foreground" role="status">
-            <p>{loadError ? "Gagal memuat detail task." : "Memuat detail task..."}</p>
-            {loadError && <Button type="button" variant="outline" onClick={fetchTask}>Coba lagi</Button>}
+          <div
+            className="space-y-3 px-5 py-12 text-center text-sm text-muted-foreground"
+            role="status">
+            <p>
+              {loadError
+                ? "Gagal memuat detail task."
+                : "Memuat detail task..."}
+            </p>
+            {loadError && (
+              <Button type="button" variant="outline" onClick={fetchTask}>
+                Coba lagi
+              </Button>
+            )}
           </div>
         ) : (
-          <div key={currentTask.id} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8">
-            <div className="mx-auto min-w-0 max-w-3xl space-y-6">
-              <section aria-label="Task properties" className="space-y-2 text-sm">
-                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3"><span className="text-muted-foreground">Project</span><span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">{currentTask.project.name}</span></div>
-                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="text-muted-foreground">Status</span><div><Badge variant="outline">{currentTask.status}</Badge></div></div>
-                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="text-muted-foreground">Priority</span><div><Badge variant="secondary">{currentTask.priority}</Badge></div></div>
-                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><UserRound className="size-3.5" aria-hidden="true"/>Assignee</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{currentTask.assignee?.name ?? "Unassigned"}</span></div>
-                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3"><span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden="true"/>Due Date</span><span>{currentTask.dueDate ? new Date(currentTask.dueDate).toLocaleDateString("id-ID") : "-"}</span></div>
+          <div
+            key={currentTask.id}
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8">
+            <div className="mx-auto min-w-0 max-w-full space-y-6">
+              <section
+                aria-label="Task properties"
+                className="space-y-2 text-sm">
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3">
+                  <span className="text-muted-foreground">Project</span>
+                  <span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">
+                    {currentTask.project.name}
+                  </span>
+                </div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3">
+                  <span className="text-muted-foreground">Status</span>
+                  <div>
+                    <Badge variant="outline">{currentTask.status}</Badge>
+                  </div>
+                </div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3">
+                  <span className="text-muted-foreground">Priority</span>
+                  <div>
+                    <Badge variant="secondary">{currentTask.priority}</Badge>
+                  </div>
+                </div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-3">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <UserRound className="size-3.5" aria-hidden="true" />
+                    Assignee
+                  </span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                    {currentTask.assignee?.name ?? "Unassigned"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <CalendarDays className="size-3.5" aria-hidden="true" />
+                    Due Date
+                  </span>
+                  <span>
+                    {currentTask.dueDate
+                      ? new Date(currentTask.dueDate).toLocaleDateString(
+                          "id-ID",
+                        )
+                      : "-"}
+                  </span>
+                </div>
               </section>
-              <TaskRecurringProvenance task={currentTask}/>
-              <TaskDependencySection key={currentTask.id} taskId={currentTask.id} permissions={permissions} onOpenTask={openLinked}/>
-              <TaskDependencyGraph key={currentTask.id} taskId={currentTask.id} onOpenTask={openLinked}/>
-              <TaskCustomFieldsSection taskId={currentTask.id} taskUpdatedAt={currentTask.updatedAt} onRefresh={fetchTask} />
+              <TaskRecurringProvenance task={currentTask} />
+              <TaskDependencySection
+                key={currentTask.id}
+                taskId={currentTask.id}
+                permissions={permissions}
+                onOpenTask={openLinked}
+              />
+              <TaskDependencyGraph
+                key={currentTask.id}
+                taskId={currentTask.id}
+                onOpenTask={openLinked}
+              />
+              <TaskCustomFieldsSection
+                taskId={currentTask.id}
+                taskUpdatedAt={currentTask.updatedAt}
+                onRefresh={fetchTask}
+              />
               <Separator />
-              <TaskCommentSection taskId={currentTask.id} supportsMentions={currentTask.supportsCommentMentions === true} canCreateComments={currentTask.canCreateComments === true} comments={currentTask.comments} permissions={permissions} onRefresh={fetchTask} />
+              <TaskCommentSection
+                taskId={currentTask.id}
+                supportsMentions={currentTask.supportsCommentMentions === true}
+                canCreateComments={currentTask.canCreateComments === true}
+                comments={currentTask.comments}
+                permissions={permissions}
+                onRefresh={fetchTask}
+              />
               <Separator />
-              <TaskBriefSection task={currentTask} permissions={permissions} onRefresh={fetchTask} />
+              <TaskBriefSection
+                task={currentTask}
+                permissions={permissions}
+                onRefresh={fetchTask}
+              />
               <Separator />
               <section className="min-w-0 space-y-2">
                 <h3 className="font-medium">Deskripsi</h3>
-                <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">{currentTask.description || "Belum ada deskripsi."}</p>
+                <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  {currentTask.description || "Belum ada deskripsi."}
+                </p>
               </section>
               <Separator />
-              <TaskAttachmentSection taskId={currentTask.id} permissions={permissions} attachments={currentTask.attachments} onRefresh={fetchTask} />
+              <TaskAttachmentSection
+                taskId={currentTask.id}
+                permissions={permissions}
+                attachments={currentTask.attachments}
+                onRefresh={fetchTask}
+              />
               <Separator />
-              <TaskSubtaskSection task={currentTask} subtasks={currentTask.subtasks} permissions={permissions} onRefresh={fetchTask} />
+              <TaskSubtaskSection
+                task={currentTask}
+                subtasks={currentTask.subtasks}
+                permissions={permissions}
+                onRefresh={fetchTask}
+              />
               <Separator />
-              <TaskChecklistSection taskId={currentTask.id} items={currentTask.checklists} permissions={permissions} onRefresh={fetchTask} />
+              <TaskChecklistSection
+                taskId={currentTask.id}
+                items={currentTask.checklists}
+                permissions={permissions}
+                onRefresh={fetchTask}
+              />
               <Separator />
               <TaskActivitySection taskId={currentTask.id} />
             </div>

@@ -152,9 +152,12 @@ export interface TaskDetail extends TaskItem {
   attachments: TaskAttachmentItem[];
 }
 
+export interface CalendarPlanningSummary { scheduled:number; unscheduled:number; statuses:Record<TaskStatus,number>; }
+
 export interface TaskListResponse {
   data: TaskItem[];
   meta: {
+    calendarSummary?: CalendarPlanningSummary;
     total: number;
     page: number;
     limit: number;
@@ -169,6 +172,8 @@ export interface TaskClientOption {
 
 export interface TaskQuery {
   calendarMonth?: string;
+  calendarUnscheduled?: "true";
+  calendarSummary?: "true";
   includeCustomFields?: "true";
   customFilters?: string;
   customSortId?: string;
@@ -188,6 +193,7 @@ export interface TaskQuery {
 }
 
 export interface CreateTaskPayload {
+  publicationDate?: string;
   templateId?: string;
   templateVersion?: string;
   title: string;

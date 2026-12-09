@@ -56,6 +56,9 @@ import {
 import { TaskTable } from "./components/task-table";
 import { CalendarMonthControls, TaskCalendar } from "./components/task-calendar";
 import { calendarMonthFromUrl } from "./components/calendar-contract";
+import type { CalendarPresentation, CalendarWeekSelection } from "./components/calendar-presentation";
+import { CalendarPlanningFilters, CalendarPlanningOverview } from "./components/calendar-planning";
+import { validPlanningSummary } from "./components/calendar-planning-contract";
 import { TaskTemplatesManager } from "./components/task-templates-manager";
 
 import {
@@ -118,6 +121,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const searchPending = debouncedSearch !== filters.search.trim();
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const [calendarPresentation,setCalendarPresentation] = useState<CalendarPresentation>("month");
+  const [calendarWeekSelection,setCalendarWeekSelection] = useState<CalendarWeekSelection>(null);
   const { catalog: customCatalog, error: customCatalogError } =
     useCustomCatalog(refreshKey);
   const savedViews = useSavedViews(userId);
@@ -288,7 +293,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       ...(view === "table" || view === "calendar"
         ? { includeCustomFields: "true" as const, ...customQuery }
         : {}),
-      ...(view === "calendar" ? { calendarMonth } : {}),
+      ...(view === "calendar" ? { calendarMonth, calendarSummary:"true" as const } : {}),
 
       status: filters.status === "ALL" ? undefined : filters.status,
 
@@ -778,7 +783,11 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               Custom filter dan sort hanya diterapkan pada Table atau Calendar View.
             </p>
           )}
-        {view === "calendar" && <CalendarMonthControls month={calendarMonth} onMonthChange={changeCalendarMonth} disabled={mutation.hasPending || bulkBusy}/>}
+        {view === "calendar" && <>
+          <CalendarMonthControls month={calendarMonth} onMonthChange={changeCalendarMonth} disabled={mutation.hasPending || bulkBusy}/>
+          <CalendarPlanningFilters catalog={customCatalog} current={customQuery} onApply={applyCustomQuery} disabled={mutation.hasPending || bulkBusy || refreshing || loading}/>
+          {!loading&&!error&&<CalendarPlanningOverview summary={currentResult?.data?.meta.calendarSummary} total={total} tasks={tasks} catalog={customCatalog} month={calendarMonth} disabled={refreshing}/>}
+        </>}
         {refreshing && (
           <p role="status" className="text-xs text-muted-foreground">
             Menyinkronkan perubahan...
@@ -862,7 +871,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             </Button>
           </div>
         ) : view === "calendar" ? (
-          <TaskCalendar month={calendarMonth} tasks={tasks} catalog={customCatalog} permissions={permissions} disabled={bulkBusy || refreshing || mutation.hasPending} total={total} page={page} totalPages={totalPages} onFirstPage={()=>changePage(1)}/>
+          <TaskCalendar month={calendarMonth} tasks={tasks} catalog={customCatalog} permissions={permissions} disabled={bulkBusy || refreshing || mutation.hasPending} total={total} page={page} totalPages={totalPages} planningReady={validPlanningSummary(currentResult?.data?.meta.calendarSummary,total)} planningProjects={visibleProjects} planningAssignees={assignees} planningProjectId={quickProjectId} planningUserId={userId} planningOptionsLoading={isFilterLoading} queueQuery={query} queueRevision={refreshKey} onFirstPage={()=>changePage(1)} presentation={calendarPresentation} onPresentationChange={setCalendarPresentation} weekSelection={calendarWeekSelection} onWeekSelectionChange={setCalendarWeekSelection}/>
         ) : view === "table" ? (
           <TaskTable
             customCatalog={customCatalog}
