@@ -60,6 +60,7 @@ import type { CalendarPresentation, CalendarWeekSelection } from "./components/c
 import { CalendarPlanningFilters, CalendarPlanningOverview } from "./components/calendar-planning";
 import { validPlanningSummary } from "./components/calendar-planning-contract";
 import { TaskTemplatesManager } from "./components/task-templates-manager";
+import { TaskAutomationProjectSettings } from "./components/task-automation-project-settings";
 
 import {
   TaskToolbar,
@@ -720,6 +721,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             </Button>
 
             {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
+            <TaskAutomationProjectSettings permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             {customCatalog?.canManage===true&&permissions.includes("task.read")&&permissions.includes("task.manage")&&permissions.includes("task.create")&&<Button asChild variant="outline"><a href="/internal/tasks/recurring">Recurring Tasks</a></Button>}
             <PermissionGuard
               permissions={permissions}
