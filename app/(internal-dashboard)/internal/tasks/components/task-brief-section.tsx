@@ -7,6 +7,7 @@ import { taskService, type TaskDetail } from "@/app/services/task.service";
 import { Button } from "@/components/ui/button";
 import { normalizeBriefDocument, plainToBriefDocument, type BriefNode } from "./brief-document";
 import { RichBriefEditor, RichBriefView, richBriefLength } from "./task-rich-brief";
+import { TaskBriefHistory } from "./task-brief-history";
 import { hasPermission, TASK_PERMISSIONS } from "./task-permissions";
 
 const MAX_BRIEF = 20000;
@@ -36,7 +37,8 @@ export function TaskBriefSection({ task, permissions, onRefresh }: {
 }) {
   const hasEditPermission = task.canEditBrief === true && hasPermission(permissions, TASK_PERMISSIONS.UPDATE);
   const supportsRichBrief = task.briefDocument !== undefined;
-  const canEdit = hasEditPermission && supportsRichBrief;
+  const [restoringBrief, setRestoringBrief] = useState(false);
+  const canEdit = hasEditPermission && supportsRichBrief && !restoringBrief;
   const [editing, setEditing] = useState(false);
   const [editMode, setEditMode] = useState<"both" | "brief" | "references">("both");
   const [initialDocument, setInitialDocument] = useState<BriefNode>(() => plainToBriefDocument(""));
@@ -98,6 +100,7 @@ export function TaskBriefSection({ task, permissions, onRefresh }: {
         {canEdit && !editing && <Button type="button" variant="outline" size="sm" onClick={()=>start()}><Pencil className="mr-1 size-4" aria-hidden="true"/> Edit</Button>}
       </div>
       {hasEditPermission && !supportsRichBrief && <p role="status" className="text-sm text-muted-foreground">Backend rich brief belum tersedia. Muat ulang setelah backend diperbarui.</p>}
+      {hasPermission(permissions, TASK_PERMISSIONS.READ) && <TaskBriefHistory key={task.id} task={task} canRestore={canEdit && !editing && !saving} restoring={restoringBrief} onRestoring={setRestoringBrief} onRefresh={onRefresh}/>}
       {editing && canEdit ? (
         <form onSubmit={save} className="min-w-0 space-y-5">
           {editMode !== "brief" && <fieldset className="min-w-0 space-y-2" disabled={saving}>
