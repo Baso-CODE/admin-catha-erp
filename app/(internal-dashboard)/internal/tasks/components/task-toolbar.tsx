@@ -17,7 +17,7 @@ import {
 
 import { CalendarDays, LayoutGrid, List, RotateCcw, Search, Table2 } from "lucide-react";
 
-export type TaskViewMode = "table" | "board" | "list" | "calendar";
+export type TaskViewMode = "table" | "board" | "list" | "calendar" | "timeline";
 
 export interface TaskToolbarFilters {
   search: string;
@@ -62,6 +62,7 @@ const VIEWS = [
     icon: List,
   },
   { value: "calendar", label: "Calendar", icon: CalendarDays },
+  { value: "timeline", label: "Timeline & Gantt", icon: CalendarDays },
 ] as const;
 
 export function TaskToolbar({
@@ -215,7 +216,7 @@ export function TaskToolbar({
           </SelectContent>
         </Select>
 
-        {view !== "board" && (
+        {view !== "board" && view !== "timeline" && (
           <Select
             value={`${filters.sortBy}:${filters.sortOrder}`}
             onValueChange={(value) => {

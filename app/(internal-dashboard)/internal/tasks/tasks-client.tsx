@@ -61,6 +61,7 @@ import { CalendarPlanningFilters, CalendarPlanningOverview } from "./components/
 import { validPlanningSummary } from "./components/calendar-planning-contract";
 import { TaskTemplatesManager } from "./components/task-templates-manager";
 import { TaskAutomationProjectSettings } from "./components/task-automation-project-settings";
+import { TaskTimelineWorkspace } from "./components/task-timeline-workspace";
 
 import {
   TaskToolbar,
@@ -332,16 +333,17 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const requestKey = JSON.stringify(query);
 
   const isBoard = view === "board";
+  const isTimeline = view === "timeline";
 
   const loading =
-    !isBoard &&
+    !isBoard && !isTimeline &&
     (searchPending ||
       result?.key !== requestKey ||
       (result?.data === null && result?.revision !== refreshKey));
 
-  const refreshing = !isBoard && !loading && result?.revision !== refreshKey;
+  const refreshing = !isBoard && !isTimeline && !loading && result?.revision !== refreshKey;
 
-  const currentResult = isBoard || loading ? null : result;
+  const currentResult = isBoard || isTimeline || loading ? null : result;
 
   const tasks = currentResult?.data?.data ?? [];
 
@@ -531,7 +533,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   }, [canReadProjects, filters.clientId]);
 
   useEffect(() => {
-    if (isBoard || searchPending) return;
+    if (isBoard || isTimeline || searchPending) return;
 
     let active = true;
 
@@ -561,7 +563,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     return () => {
       active = false;
     };
-  }, [query, requestKey, refreshKey, searchPending, isBoard]);
+  }, [query, requestKey, refreshKey, searchPending, isBoard, isTimeline]);
 
   const handleFiltersChange = (nextFilters: TaskToolbarFilters) => {
     navigateWorkspace(
@@ -808,7 +810,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           </p>
         )}
 
-        {!isBoard && !loading && !error && (
+        {!isBoard && !isTimeline && !loading && !error && (
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               {total} task ditemukan
@@ -820,7 +822,9 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           </div>
         )}
 
-        {isBoard ? (
+        {isTimeline ? (
+          <TaskTimelineWorkspace permissions={permissions} filters={filters} search={debouncedSearch} searchPending={searchPending} refreshKey={refreshKey} urlQuery={urlQuery} pathname={pathname}/>
+        ) : isBoard ? (
           searchPending ? (
             <div role="status" className="flex gap-4 overflow-hidden">
               <span className="sr-only">Memuat Board</span>
@@ -947,7 +951,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             />
           )}
 
-        {!isBoard && !loading && !error && total > 0 && (
+        {!isBoard && !isTimeline && !loading && !error && total > 0 && (
           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">{rangeLabel}</p>
 
