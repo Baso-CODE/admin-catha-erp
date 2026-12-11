@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { RevisionDialog } from "./components/revision-dialog";
+import { ClientProofDownload } from "./components/client-proof-download";
 
 export function ClientApprovalsPage() {
   const [items, setItems] = useState<ClientApprovalItem[]>([]);
@@ -132,6 +133,7 @@ export function ClientApprovalsPage() {
                   </p>
 
                   <div className="flex flex-wrap gap-3">
+                    {item.deliverable.proofFile && <ClientProofDownload approvalId={item.id} />}
                     {item.deliverable.fileUrl && (
                       <Button variant="outline" asChild>
                         <a

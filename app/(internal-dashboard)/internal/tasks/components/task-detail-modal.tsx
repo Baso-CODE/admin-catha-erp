@@ -19,6 +19,7 @@ import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
 import { TaskBriefSection } from "./task-brief-section";
 import { TaskAutomationBuilder } from "./task-automation-builder";
+import { TaskProofPanel } from "./task-proof-panel";
 import { TaskChecklistSection } from "./task-checklist-section";
 import { TaskCommentSection } from "./task-comment-section";
 import { TaskCustomFieldsSection } from "./task-custom-fields-section";
@@ -230,6 +231,7 @@ export function TaskDetailModal({
                 onRefresh={fetchTask}
               />
               <TaskAutomationBuilder key={currentTask.id} taskId={currentTask.id} taskTitle={currentTask.title} projectName={currentTask.project.name} permissions={permissions} />
+              <TaskProofPanel key={`proof-${currentTask.id}`} taskId={currentTask.id} />
               <Separator />
               <section className="min-w-0 space-y-2">
                 <h3 className="font-medium">Deskripsi</h3>
