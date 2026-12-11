@@ -62,6 +62,7 @@ import { validPlanningSummary } from "./components/calendar-planning-contract";
 import { TaskTemplatesManager } from "./components/task-templates-manager";
 import { TaskAutomationProjectSettings } from "./components/task-automation-project-settings";
 import { TaskTimelineWorkspace } from "./components/task-timeline-workspace";
+import { TaskWorkloadDialog } from "./components/task-workload-dialog";
 
 import {
   TaskToolbar,
@@ -724,6 +725,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
 
             {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
             <TaskAutomationProjectSettings permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
+            <TaskWorkloadDialog permissions={permissions} projects={projects} disabled={bulkBusy||mutation.hasPending}/>
             {customCatalog?.canManage===true&&permissions.includes("task.read")&&permissions.includes("task.manage")&&permissions.includes("task.create")&&<Button asChild variant="outline"><a href="/internal/tasks/recurring">Recurring Tasks</a></Button>}
             <PermissionGuard
               permissions={permissions}
