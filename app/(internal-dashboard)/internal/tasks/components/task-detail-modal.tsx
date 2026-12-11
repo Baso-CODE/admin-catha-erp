@@ -17,16 +17,17 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { taskTrail } from "./dependency-graph-layout";
 import { TaskActivitySection } from "./task-activity-section";
 import { TaskAttachmentSection } from "./task-attachment-section";
-import { TaskBriefSection } from "./task-brief-section";
 import { TaskAutomationBuilder } from "./task-automation-builder";
-import { TaskProofPanel } from "./task-proof-panel";
+import { TaskBriefSection } from "./task-brief-section";
 import { TaskChecklistSection } from "./task-checklist-section";
 import { TaskCommentSection } from "./task-comment-section";
 import { TaskCustomFieldsSection } from "./task-custom-fields-section";
 import { TaskDependencyGraph } from "./task-dependency-graph";
 import { TaskDependencySection } from "./task-dependency-section";
+import { TaskProofPanel } from "./task-proof-panel";
 import { TaskRecurringProvenance } from "./task-recurring-provenance";
 import { TaskSubtaskSection } from "./task-subtask-section";
+import { TaskTimeEntryPanel } from "./task-time-entry-panel";
 
 interface TaskDetailModalProps {
   taskId: string;
@@ -230,8 +231,21 @@ export function TaskDetailModal({
                 permissions={permissions}
                 onRefresh={fetchTask}
               />
-              <TaskAutomationBuilder key={currentTask.id} taskId={currentTask.id} taskTitle={currentTask.title} projectName={currentTask.project.name} permissions={permissions} />
-              <TaskProofPanel key={`proof-${currentTask.id}`} taskId={currentTask.id} />
+              <TaskAutomationBuilder
+                key={currentTask.id}
+                taskId={currentTask.id}
+                taskTitle={currentTask.title}
+                projectName={currentTask.project.name}
+                permissions={permissions}
+              />
+              <TaskProofPanel
+                key={`proof-${currentTask.id}`}
+                taskId={currentTask.id}
+              />
+              <TaskTimeEntryPanel
+                key={`time-${currentTask.id}`}
+                taskId={currentTask.id}
+              />
               <Separator />
               <section className="min-w-0 space-y-2">
                 <h3 className="font-medium">Deskripsi</h3>

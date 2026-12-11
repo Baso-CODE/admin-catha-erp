@@ -63,6 +63,9 @@ import { TaskTemplatesManager } from "./components/task-templates-manager";
 import { TaskAutomationProjectSettings } from "./components/task-automation-project-settings";
 import { TaskTimelineWorkspace } from "./components/task-timeline-workspace";
 import { TaskWorkloadDialog } from "./components/task-workload-dialog";
+import { MyTimesheetDialog } from "./components/task-time-entry-panel";
+import { TeamTimesheetDialog } from "./components/task-team-timesheet";
+import { TimesheetApprovalDialog } from "./components/task-timesheet-approval";
 
 import {
   TaskToolbar,
@@ -726,6 +729,9 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
             <TaskAutomationProjectSettings permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             <TaskWorkloadDialog permissions={permissions} projects={projects} disabled={bulkBusy||mutation.hasPending}/>
+            <MyTimesheetDialog permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
+            <TeamTimesheetDialog permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
+            <TimesheetApprovalDialog permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             {customCatalog?.canManage===true&&permissions.includes("task.read")&&permissions.includes("task.manage")&&permissions.includes("task.create")&&<Button asChild variant="outline"><a href="/internal/tasks/recurring">Recurring Tasks</a></Button>}
             <PermissionGuard
               permissions={permissions}
