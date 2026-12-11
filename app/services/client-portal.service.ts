@@ -77,6 +77,7 @@ export interface ClientApprovalItem {
     submittedAt: string | null;
     approvedAt: string | null;
     hasFile: boolean;
+    proofFile?: boolean;
     project: {
       id: string;
       projectCode: string;
