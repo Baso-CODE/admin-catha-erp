@@ -16,7 +16,7 @@ export default async function RoleDetailPage({ params }: RoleDetailPageProps) {
     redirect("/login");
   }
 
-  const permissions = user.permissions ?? [];
+  const permissions = (user.permissions ?? []).filter(code => user.roles.includes("OWNER") || code !== "admin.permission.manage");
 
   if (!permissions.includes("admin.role.read")) {
     redirect("/internal");

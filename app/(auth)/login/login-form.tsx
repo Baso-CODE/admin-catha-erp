@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -110,6 +111,7 @@ export default function LoginForm({ sessionExpired = false }: { sessionExpired?:
               disabled={loading}>
               {loading ? "Memproses..." : "Masuk"}
             </Button>
+            <div className="text-center text-sm"><Link href="/forgot-password" className="text-primary underline-offset-4 hover:underline">Lupa password?</Link></div>
           </form>
         </CardContent>
       </Card>

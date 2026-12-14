@@ -1,0 +1,14 @@
+"use client";
+import { useRef,useState } from "react";
+import { apiClient } from "@/lib/api";
+import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card,CardHeader,CardTitle,CardContent,CardDescription } from "@/components/ui/card";
+export function InternalPasswordForm(){
+ const [current,setCurrent]=useState(""),[password,setPassword]=useState(""),[confirmation,setConfirmation]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");const lock=useRef(false);
+ const valid=!!current&&password!==current&&Array.from(password).length>=15&&new TextEncoder().encode(password).length<=512&&!!password.trim()&&password===confirmation;
+ async function submit(){if(lock.current||!valid||!AUTH_REFRESH_ENABLED)return;lock.current=true;setBusy(true);setError("");try{const res=await apiClient<{success:boolean}>("/auth/change-password",{method:"PATCH",body:{currentPassword:current,newPassword:password},cache:"no-store"});if(!res.success)throw new Error("Perubahan password belum terkonfirmasi.");setCurrent("");setPassword("");setConfirmation("");window.location.replace("/login");}catch(e){setError(e instanceof Error?e.message:"Permintaan belum terkonfirmasi. Coba login kembali.");}finally{lock.current=false;setBusy(false);}}
+ return <Card className="mx-auto w-full max-w-4xl"><CardHeader><CardTitle>Ubah Password</CardTitle><CardDescription>Gunakan password unik. Setelah berhasil, seluruh sesi refresh dicabut dan Anda perlu login kembali.</CardDescription></CardHeader><CardContent>{!AUTH_REFRESH_ENABLED?<p className="text-sm text-muted-foreground">Perubahan password internal memerlukan refresh session aktif.</p>:<form className="space-y-4 max-w-lg" onSubmit={e=>{e.preventDefault();void submit();}}><div className="space-y-1"><Label htmlFor="internal-current">Password saat ini</Label><Input id="internal-current" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} required disabled={busy}/></div><div className="space-y-1"><Label htmlFor="internal-new">Password baru</Label><Input id="internal-new" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></div><div className="space-y-1"><Label htmlFor="internal-confirm">Konfirmasi password</Label><Input id="internal-confirm" type="password" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} required disabled={busy}/></div><p className="text-xs text-muted-foreground">Minimal 15 karakter, berbeda dari password saat ini.</p>{error&&<p role="alert" className="text-sm text-destructive">{error}</p>}<Button type="submit" disabled={busy||!valid}>{busy?"Menyimpan...":"Ubah password"}</Button></form>}</CardContent></Card>;
+}
