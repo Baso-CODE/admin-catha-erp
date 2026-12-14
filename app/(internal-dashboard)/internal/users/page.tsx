@@ -36,11 +36,16 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 
 import { CreateUserModal } from "./components/createUserModal";
+import { EditUserModal } from "./components/editUserModal";
+import { authService, type AuthUser } from "@/app/services/auth.service";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const USER_LIMIT = 10;
 
 export default function UserManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [actor, setActor] = useState<AuthUser | null>(null);
+  const [editUserId, setEditUserId] = useState<string | null>(null);
   const debouncedSearch = useDebounce(searchTerm, 500);
 
   const [loading, setLoading] = useState(true);
@@ -76,7 +81,8 @@ export default function UserManagementPage() {
     try {
       setLoading(true);
 
-      const [metricsRes, perfRes, usersRes] = await Promise.all([
+      const [actorRes, metricsRes, perfRes, usersRes] = await Promise.all([
+        authService.me(),
         userService.getMetrics(),
 
         userService.getPerformance(period),
@@ -88,6 +94,7 @@ export default function UserManagementPage() {
         }),
       ]);
 
+      setActor(actorRes.success ? actorRes.data : null);
       if (metricsRes.success) {
         setMetrics(metricsRes.data);
       }
@@ -101,6 +108,7 @@ export default function UserManagementPage() {
         setMeta(usersRes.meta);
       }
     } catch (error) {
+      setActor(null);
       toast.error("Gagal memuat data", {
         description:
           error instanceof Error
@@ -137,6 +145,9 @@ export default function UserManagementPage() {
     return user.roles.map(({ role }) => role);
   };
 
+  const actorIsOwner = actor?.roles.includes("OWNER") === true;
+  const canEdit = actor?.permissions.includes("admin.user.update") === true && actor.permissions.includes("admin.role.read");
+  const canCreate = actor?.permissions.includes("admin.user.create") === true && actor.permissions.includes("admin.role.read");
   const startItem = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
 
   const endItem = Math.min(meta.page * meta.limit, meta.total);
@@ -156,7 +167,7 @@ export default function UserManagementPage() {
           </p>
         </div>
 
-        <CreateUserModal onSuccess={loadDashboardData} />
+        {canCreate && <CreateUserModal actorIsOwner={actorIsOwner} onSuccess={loadDashboardData} />}
       </div>
 
       {/* Metrics */}
@@ -458,12 +469,12 @@ export default function UserManagementPage() {
                         </TableCell>
 
                         <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8">
-                            <MoreHorizontal className="size-4" />
-                          </Button>
+                          {canEdit && user.id !== actor?.id && !roles.some(role => role.code === "CLIENT" || (!actorIsOwner && ["OWNER", "ADMIN"].includes(role.code))) ? (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Aksi untuk ${user.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                              <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setEditUserId(user.id)}>Edit User &amp; Role</DropdownMenuItem></DropdownMenuContent>
+                            </DropdownMenu>
+                          ) : <span className="text-xs text-muted-foreground">—</span>}
                         </TableCell>
                       </TableRow>
                     );
@@ -527,6 +538,7 @@ export default function UserManagementPage() {
           </div>
         </CardContent>
       </Card>
+      {canEdit && editUserId && <EditUserModal key={editUserId} userId={editUserId} actorIsOwner={actorIsOwner} onClose={() => setEditUserId(null)} onSuccess={loadDashboardData} />}
     </div>
   );
 }

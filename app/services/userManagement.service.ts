@@ -43,6 +43,7 @@ export interface CreateUserPayload {
 }
 
 export interface UpdateUserPayload {
+  expectedUpdatedAt?: string;
   name?: string;
   email?: string;
   password?: string;
