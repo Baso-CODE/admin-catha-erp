@@ -3,7 +3,7 @@
 import { TASK_PERMISSIONS } from "@/app/(internal-dashboard)/internal/tasks/components/task-permissions";
 import { authService } from "@/app/services/auth.service";
 import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, BookOpen } from "lucide-react";
 import { NavFavorites } from "@/components/nav-favorites";
 import { NavMain } from "@/components/nav-main";
 import { NavSecondary } from "@/components/nav-secondary";
@@ -91,6 +91,12 @@ const data = {
       url: "/internal/tasks",
       icon: <ClipboardList />,
       permission: TASK_PERMISSIONS.READ,
+    },
+    {
+      title: "Documents & Knowledge Base",
+      url: "/internal/knowledge",
+      icon: <BookOpen />,
+      permission: "knowledge.read",
     },
     {
       title: "Finance",
