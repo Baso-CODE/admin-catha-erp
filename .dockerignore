@@ -1,0 +1,21 @@
+cat > .dockerignore <<'EOF'
+.git
+**/.git
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+.next
+out
+build
+coverage
+.DS_Store
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+EOF

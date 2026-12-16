@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+cat >> .gitignore <<'EOF'
+
+# Additional security exclusions
+*.key
+*.p12
+*.pfx
+.npmrc
+EOF
