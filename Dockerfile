@@ -28,7 +28,9 @@ RUN test ! -e /app/.env \
     && test -n "$NEXT_PUBLIC_API_URL" \
     && test "$NEXT_PUBLIC_AUTH_REFRESH_ENABLED" = "true"
 
-RUN bun run build
+# Persist Next.js build cache across code-only rebuilds on the same BuildKit builder.
+RUN --mount=type=cache,id=catha-admin-next-build-v1,target=/app/.next/cache,sharing=locked \
+    bun run build
 
 FROM ${NODE_IMAGE} AS runner
 
@@ -48,18 +50,30 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-core
+# Prepare writable runtime directories before copying the generated application.
+RUN mkdir -p /app/.next/cache /app/scripts \
+    && chown node:node /app /app/.next /app/.next/cache /app/scripts
 
-RUN mkdir -p /app/.next/cache \
-    && chown -R node:node /app \
-    && test ! -e /app/.env \
-    && test ! -e /app/.git
+# Set ownership while copying instead of duplicating a large recursive chown layer.
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=builder --chown=node:node /app/scripts/healthcheck.mjs ./scripts/healthcheck.mjs
 
 USER node
 
+RUN test ! -e /app/.env \
+    && test ! -e /app/.git \
+    && test -r /app/server.js \
+    && test -x /usr/bin/chromium \
+    && test -r /app/node_modules/playwright-core/package.json \
+    && test -r /app/scripts/healthcheck.mjs \
+    && test -w /app/.next/cache
+
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD ["node", "scripts/healthcheck.mjs"]
 
 CMD ["node", "server.js"]
