@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { PaymentTable } from "./components/payment-table";
 
@@ -32,6 +32,9 @@ export default function PaymentsPageClient({
 }: PaymentsPageClientProps) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const request = useRef(0);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -61,8 +64,10 @@ export default function PaymentsPageClient({
   }, [search]);
 
   const loadPayments = useCallback(async () => {
+    const revision = ++request.current;
     try {
       setLoading(true);
+      setLoadError(false);
 
       const response = await paymentService.getAll({
         search: debouncedSearch || undefined,
@@ -72,11 +77,16 @@ export default function PaymentsPageClient({
         limit: 10,
       });
 
+      if (revision !== request.current) return;
       if (response.success) {
         setPayments(response.data);
         setMeta(response.meta);
+      } else {
+        setLoadError(true);
       }
     } catch (error) {
+      if (revision !== request.current) return;
+      setLoadError(true);
       toast.error("Gagal memuat payment", {
         description:
           error instanceof Error
@@ -84,16 +94,21 @@ export default function PaymentsPageClient({
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setLoading(false);
+      if (revision === request.current) setLoading(false);
     }
   }, [debouncedSearch, status, paymentMethod, page]);
 
   useEffect(() => {
     void loadPayments();
-  }, [loadPayments]);
+    return () => { request.current += 1; };
+  }, [loadPayments, refreshKey]);
+
+  const refreshList = useCallback(async () => {
+    setRefreshKey(value => value + 1);
+  }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Payment Management</h1>
@@ -113,12 +128,12 @@ export default function PaymentsPageClient({
         </PermissionGuard>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">
         <Input
-          placeholder="Cari payment, invoice, client..."
+          aria-label="Cari payment" placeholder="Cari payment, invoice, client..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="lg:max-w-sm"
+          className="min-w-0 flex-1 basis-48 lg:max-w-sm"
         />
 
         <Select
@@ -127,7 +142,7 @@ export default function PaymentsPageClient({
             setStatus(value as PaymentStatus | "ALL");
             setPage(1);
           }}>
-          <SelectTrigger className="w-full lg:w-45">
+          <SelectTrigger aria-label="Filter status payment" className="w-full min-w-0 sm:w-48">
             <SelectValue />
           </SelectTrigger>
 
@@ -145,7 +160,7 @@ export default function PaymentsPageClient({
             setPaymentMethod(value as PaymentMethod | "ALL");
             setPage(1);
           }}>
-          <SelectTrigger className="w-full lg:w-52">
+          <SelectTrigger aria-label="Filter metode pembayaran payment" className="w-full min-w-0 sm:w-48">
             <SelectValue />
           </SelectTrigger>
 
@@ -159,36 +174,42 @@ export default function PaymentsPageClient({
             <SelectItem value="OTHER">Other</SelectItem>
           </SelectContent>
         </Select>
+        <Button type="button" variant="outline" disabled={!(search || status !== "ALL" || paymentMethod !== "ALL")} onClick={() => { setSearch(""); setDebouncedSearch(""); setStatus("ALL"); setPage(1); setPaymentMethod("ALL"); }}><RotateCcw className="size-4" aria-hidden="true" /> Reset filter</Button>
       </div>
 
       {loading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
+        <div role="status" className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
           Memuat data payment...
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="space-y-3 rounded-xl border bg-card p-6 text-center">
+          <p className="font-medium">Gagal memuat data payment</p>
+          <Button type="button" variant="outline" onClick={() => void refreshList()}>Coba lagi</Button>
         </div>
       ) : payments.length === 0 ? (
         <div className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
-          Belum ada data payment.
+          {search || status !== "ALL" || paymentMethod !== "ALL" ? "Tidak ada payment yang sesuai filter." : "Belum ada data payment."}
         </div>
       ) : (
         <PaymentTable payments={payments} permissions={permissions} />
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Total {meta.total} payment
+          {loadError ? "Data tidak tersedia" : loading ? "Memuat..." : `Total ${meta.total} payment`}
         </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={page <= 1 || loading}
+            disabled={page <= 1 || loading || loadError}
             onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
             Previous
           </Button>
 
           <span className="text-sm">
-            {meta.page} / {Math.max(meta.totalPages, 1)}
+            {loadError ? "—" : `${meta.page} / ${Math.max(meta.totalPages, 1)}`}
           </span>
 
           <Button

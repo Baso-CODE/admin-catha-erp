@@ -98,7 +98,7 @@ export function RoleTable({ permissions }: RoleTableProps) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -116,8 +116,8 @@ export function RoleTable({ permissions }: RoleTableProps) {
         </PermissionGuard>
       </div>
 
-      <div className="rounded-xl border">
-        <Table>
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+        <Table scrollLabel="Daftar role" stickyHeader scrollControls>
           <TableHeader>
             <TableRow>
               <TableHead>Role</TableHead>

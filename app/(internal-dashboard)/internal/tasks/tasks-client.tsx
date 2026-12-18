@@ -33,6 +33,8 @@ import type {
   SavedViewConfig,
 } from "@/app/services/task-saved-views.service";
 import { CreateTaskModal } from "./components/create-task-modal";
+import { TaskDetailModal } from "./components/task-detail-modal";
+import { QUICK_CREATE_PARAM, TASK_DETAIL_PARAM, validRecordId, withoutCommandParam, workspaceQueryWithoutCommand } from "@/lib/global-command";
 import { TaskBoardWorkspace } from "./components/task-board-workspace";
 import {
   CUSTOM_CHANGED,
@@ -105,7 +107,14 @@ interface TaskRequestState {
 export function TasksClient({ permissions, userId }: TasksClientProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const urlQuery = searchParams.toString();
+  const urlQuery = workspaceQueryWithoutCommand(searchParams.toString());
+  const requestedTask = searchParams.has(QUICK_CREATE_PARAM) ? null : searchParams.get(TASK_DETAIL_PARAM);
+  const detailTaskId = permissions.includes(TASK_PERMISSIONS.READ) && validRecordId(requestedTask) ? requestedTask : null;
+  const closeSearchDetail = (id: string) => {
+    if (window.location.pathname !== pathname) return;
+    const next = withoutCommandParam(pathname,window.location.search,TASK_DETAIL_PARAM,id);
+    if (next !== null) window.history.replaceState(null,"",next+window.location.hash);
+  };
 
   const workspace = useMemo(
     () => parseTaskWorkspaceUrl(new URLSearchParams(urlQuery)),
@@ -697,22 +706,18 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         </section>
       )}
       <div className="min-w-0 space-y-5" inert={bulkBusy}>
-        <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">
-              Agency Workspace
-            </p>
-
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-              Task Management
-            </h1>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              Kelola pekerjaan, deadline, dan workflow tim.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
+        <div className="min-w-0 space-y-4">
+          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+                Task Management
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Kelola pekerjaan, deadline, dan workflow tim.
+              </p>
+            </div>
+            <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
+              <Button
               type="button"
               variant="outline"
               size="icon"
@@ -725,7 +730,16 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
                 aria-hidden="true"
               />
             </Button>
-
+            <PermissionGuard
+              permissions={permissions}
+              required={TASK_PERMISSIONS.CREATE}>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <CreateTaskModal onSuccess={refreshTasks} />
+              </div>
+            </PermissionGuard>
+            </div>
+          </div>
+          <div role="group" aria-label="Alat operasional task" className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border bg-card p-3 empty:hidden">
             {customCatalog?.canManage===true&&<TaskTemplatesManager disabled={bulkBusy||mutation.hasPending}/>}
             <TaskAutomationProjectSettings permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             <TaskWorkloadDialog permissions={permissions} projects={projects} disabled={bulkBusy||mutation.hasPending}/>
@@ -733,14 +747,11 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             <TeamTimesheetDialog permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             <TimesheetApprovalDialog permissions={permissions} disabled={bulkBusy||mutation.hasPending}/>
             {customCatalog?.canManage===true&&permissions.includes("task.read")&&permissions.includes("task.manage")&&permissions.includes("task.create")&&<Button asChild variant="outline"><a href="/internal/tasks/recurring">Recurring Tasks</a></Button>}
-            <PermissionGuard
-              permissions={permissions}
-              required={TASK_PERMISSIONS.CREATE}>
-              <CreateTaskModal onSuccess={refreshTasks} />
-            </PermissionGuard>
           </div>
         </div>
 
+        {detailTaskId && <TaskDetailModal key={detailTaskId} taskId={detailTaskId}
+          permissions={permissions} initialOpen onClose={()=>closeSearchDetail(detailTaskId)}/>}
         <TaskSavedViewTabs
           store={savedViews}
           activeId={activeViewId}
@@ -819,8 +830,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         )}
 
         {!isBoard && !isTimeline && !loading && !error && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <p role="status" className="text-sm font-medium tabular-nums text-muted-foreground">
               {total} task ditemukan
             </p>
 
@@ -875,7 +886,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         ) : error ? (
           <div
             role="alert"
-            className="space-y-3 rounded-lg border p-10 text-center">
+            className="space-y-3 rounded-lg border bg-card p-5 text-center sm:p-10">
             <h3 className="font-medium">Gagal memuat task</h3>
 
             <p className="text-sm text-muted-foreground">{error}</p>
@@ -907,7 +918,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             onRefresh={refreshTasks}
           />
         ) : tasks.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-12 text-center">
+          <div className="rounded-lg border border-dashed p-5 text-center sm:p-12">
             <h3 className="font-medium">Task tidak ditemukan</h3>
 
             <p className="mt-1 text-sm text-muted-foreground">
@@ -963,7 +974,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">{rangeLabel}</p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -975,7 +986,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
                 Previous
               </Button>
 
-              <span className="min-w-24 text-center text-xs text-muted-foreground">
+              <span className="min-w-0 text-center text-xs tabular-nums text-muted-foreground">
                 Page {page} / {totalPages}
               </span>
 

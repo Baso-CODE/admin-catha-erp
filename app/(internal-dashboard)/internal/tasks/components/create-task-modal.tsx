@@ -1,5 +1,9 @@
 "use client";
 
+import { useQuickCreateRequest } from "@/hooks/use-quick-create-request";
+import { FormDialogContent, FormDialogHeader, FormDialogBody, FormDialogFooter, FormReferenceStatus } from "@/components/ui/form-dialog";
+import { focusFirstInvalidField } from "@/lib/form-presentation";
+
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -20,9 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -43,6 +45,11 @@ interface CreateTaskModalProps {
 
 export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   const [open, setOpen] = useState(false);
+  useQuickCreateRequest("task",setOpen);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [referenceError,setReferenceError]=useState(false);
+  const [referenceRevision,setReferenceRevision]=useState(0);
+  const [optionsLoading,setOptionsLoading]=useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [projects, setProjects] = useState<any[]>([]);
@@ -90,9 +97,13 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
 
   useEffect(() => {
     if (!open) return;
+    let active=true;
+    setReferenceError(false);
+    setProjects([]);setUsers([]);
 
     const fetchOptions = async () => {
       try {
+        setOptionsLoading(true);
         const [projectResponse, userResponse] = await Promise.all([
           projectService.getAll({
             page: 1,
@@ -104,16 +115,20 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
           }),
         ]);
 
+        if (!active) return;
         setProjects(projectResponse.data);
         setUsers(userResponse.data);
       } catch (error) {
+        if (!active) return;
+        setReferenceError(true);
         console.error("Gagal mengambil option task:", error);
         toast.error("Gagal memuat option task");
-      }
+      } finally {if(active)setOptionsLoading(false);}
     };
 
     void fetchOptions();
-  }, [open]);
+    return ()=>{active=false;};
+  }, [open,referenceRevision]);
 
   const resetForm = () => {
     templateSeq.current++;templateLock.current=false;setTemplate(null);setTemplateLoading(false);setTemplateError("");
@@ -130,7 +145,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (isSubmitting || submitLock.current || templateLock.current) return;
+    if (isSubmitting || submitLock.current || templateLock.current || optionsLoading || referenceError) return;
 
     setSubmitted(true);
 
@@ -142,6 +157,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
       !projectId
     ) {
       toast.error("Lengkapi field yang wajib diisi.");
+      window.requestAnimationFrame(()=>focusFirstInvalidField(formRef.current));
       return;
     }
 
@@ -200,21 +216,22 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-        onInteractOutside={(event) => event.preventDefault()}>
-        <DialogHeader className="shrink-0 border-b px-4 py-5 pr-14 text-left sm:px-6 sm:pr-14">
+      <FormDialogContent busy={isSubmitting||templateLoading} className="sm:max-w-xl">
+        <FormDialogHeader>
           <DialogTitle>Tambah Task</DialogTitle>
           <DialogDescription className="text-xs">
             Isi informasi pekerjaan dan pilih project yang sesuai.
           </DialogDescription>
-        </DialogHeader>
+        </FormDialogHeader>
 
         <form
+          ref={formRef}
+          aria-busy={isSubmitting||templateLoading}
           noValidate
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          <FormDialogBody className="space-y-4">
+          <FormReferenceStatus loading={optionsLoading} error={referenceError} onRetry={()=>setReferenceRevision(n=>n+1)}/>
             <section className="space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
               <Label htmlFor="task-template">Template (opsional)</Label>
               <select id="task-template" className="w-full rounded-md border bg-background px-3 py-2" value={template?.id??""} disabled={isSubmitting||templateLoading} onChange={e=>void selectTemplate(e.target.value)}>
@@ -274,7 +291,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               <Select
                 value={projectId}
                 onValueChange={setProjectId}
-                disabled={isSubmitting||templateLoading}>
+                disabled={isSubmitting||templateLoading||optionsLoading||referenceError}>
                 <SelectTrigger
                   id="task-project"
                   className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
@@ -311,7 +328,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               <Select
                 value={assigneeId}
                 onValueChange={setAssigneeId}
-                disabled={isSubmitting||templateLoading}>
+                disabled={isSubmitting||templateLoading||optionsLoading||referenceError}>
                 <SelectTrigger
                   id="task-assignee"
                   className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
@@ -385,9 +402,9 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
 
               <AdminDatePicker kind="date" id="dueDate" disabled={isSubmitting||templateLoading} value={dueDate} onValueChange={cathaDateValue => setDueDate(cathaDateValue)} />
             </div>
-          </div>
+          </FormDialogBody>
 
-          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-background px-4 py-4 sm:px-6">
+          <FormDialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -399,12 +416,12 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
               Batal
             </Button>
 
-            <Button type="submit" disabled={isSubmitting||templateLoading}>
+            <Button type="submit" disabled={isSubmitting||templateLoading||optionsLoading||referenceError}>
               {isSubmitting ? "Menyimpan..." : "Simpan Task"}
             </Button>
-          </div>
+          </FormDialogFooter>
         </form>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

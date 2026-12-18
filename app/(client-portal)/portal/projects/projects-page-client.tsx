@@ -1,8 +1,12 @@
 "use client";
 
+import { portalStatusTone } from "../components/portal-presentation";
+
+import { PortalState } from "../components/portal-state";
+
 import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -58,6 +62,8 @@ export function ClientProjectsPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -69,8 +75,10 @@ export function ClientProjectsPage() {
   }, [search]);
 
   const loadProjects = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getProjects({
         search: debouncedSearch || undefined,
@@ -79,10 +87,14 @@ export function ClientProjectsPage() {
         limit,
       });
 
+      if (request.current !== current) return;
+
       setProjects(response.data);
       setTotal(response.meta.total);
       setTotalPages(response.meta.totalPages);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil project.", {
         description:
           error instanceof Error
@@ -90,12 +102,13 @@ export function ClientProjectsPage() {
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, [debouncedSearch, status, page, limit]);
 
   useEffect(() => {
     void loadProjects();
+    return () => { request.current++; };
   }, [loadProjects]);
 
   const handleStatusChange = (value: string) => {
@@ -104,20 +117,20 @@ export function ClientProjectsPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">My Projects</h1>
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">My Projects</h1>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           Lihat semua project perusahaan Anda beserta status dan progress-nya.
         </p>
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Projects</CardTitle>
 
-          <CardDescription>Total {total} project.</CardDescription>
+          <CardDescription>{loadError || isLoading ? "—" : total} total project.</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -126,6 +139,7 @@ export function ClientProjectsPage() {
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <Input
+                aria-label="Cari project"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Cari nama atau kode project..."
@@ -134,7 +148,7 @@ export function ClientProjectsPage() {
             </div>
 
             <Select value={status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="w-full sm:w-56">
+              <SelectTrigger aria-label="Filter status" className="w-full sm:w-56">
                 <SelectValue placeholder="Semua status" />
               </SelectTrigger>
 
@@ -150,8 +164,28 @@ export function ClientProjectsPage() {
             </Select>
           </div>
 
-          <div className="rounded-lg border">
-            <Table>
+          {isLoading ? <PortalState kind="loading" title="Memuat project..." /> : loadError ? (
+            <PortalState kind="error" title="Project tidak dapat dimuat" onRetry={() => void loadProjects()} />
+          ) : projects.length === 0 ? <PortalState kind="empty" title="Project tidak ditemukan" /> : (
+            <>
+            <div className="grid gap-3 md:hidden">
+              {projects.map(project => (
+                <Link key={project.id} href={`/portal/projects/${project.id}`} className="block min-w-0 space-y-3 rounded-xl border bg-card p-3 hover:bg-muted/40">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0"><p className="break-words font-semibold">{project.name}</p><p className="mt-1 text-xs text-muted-foreground">{project.projectCode} · {project.projectType}</p></div>
+                    <ProjectStatusBadge status={project.status} />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Project Manager</dt><dd className="break-words">{project.projectManager.name}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Layanan & Deliverable</dt><dd>{project._count.services} / {project._count.deliverables}</dd></div>
+                    <div className="col-span-2"><dt className="text-xs text-muted-foreground">Periode</dt><dd>{formatDate(project.startDate)} – {formatDate(project.targetEndDate)}</dd></div>
+                  </dl>
+                  <span className="flex items-center gap-2 text-sm font-medium"><Eye aria-hidden="true" className="size-4" /> Lihat project</span>
+                </Link>
+              ))}
+            </div>
+          <div className="hidden min-w-0 rounded-lg border md:block">
+            <Table scrollLabel="Daftar project" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Project</TableHead>
@@ -166,24 +200,7 @@ export function ClientProjectsPage() {
               </TableHeader>
 
               <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="h-28 text-center text-muted-foreground">
-                      Memuat project...
-                    </TableCell>
-                  </TableRow>
-                ) : projects.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="h-28 text-center text-muted-foreground">
-                      Project tidak ditemukan.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  projects.map((project) => (
+                {projects.map((project) => (
                     <TableRow key={project.id}>
                       <TableCell>
                         <div className="font-medium">{project.name}</div>
@@ -217,28 +234,29 @@ export function ClientProjectsPage() {
 
                       <TableCell className="text-right">
                         <Button size="icon" variant="ghost" asChild>
-                          <Link href={`/portal/projects/${project.id}`}>
-                            <Eye className="size-4" />
+                          <Link href={`/portal/projects/${project.id}`} aria-label={`Lihat project ${project.name}`}>
+                            <Eye aria-hidden="true" className="size-4" />
                           </Link>
                         </Button>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
+                  ))}
               </TableBody>
             </Table>
           </div>
+            </>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Halaman {totalPages === 0 ? 0 : page} dari {totalPages}
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `Halaman ${totalPages === 0 ? 0 : page} dari ${totalPages}`}
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page <= 1 || isLoading}
+                disabled={page <= 1 || isLoading || loadError}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}>
                 <ChevronLeft className="size-4" />
                 Sebelumnya
@@ -247,7 +265,7 @@ export function ClientProjectsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages || totalPages === 0 || isLoading}
+                disabled={page >= totalPages || totalPages === 0 || isLoading || loadError}
                 onClick={() => setPage((current) => current + 1)}>
                 Selanjutnya
                 <ChevronRight className="size-4" />
@@ -261,14 +279,7 @@ export function ClientProjectsPage() {
 }
 
 function ProjectStatusBadge({ status }: { status: string }) {
-  const className =
-    status === "COMPLETED" || status === "APPROVED"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : status === "CANCELLED"
-        ? "border-red-200 bg-red-50 text-red-700"
-        : status === "ON_HOLD" || status === "CLIENT_REVISION"
-          ? "border-amber-200 bg-amber-50 text-amber-700"
-          : "border-blue-200 bg-blue-50 text-blue-700";
+  const className = portalStatusTone(status);
 
   return (
     <Badge variant="outline" className={className}>

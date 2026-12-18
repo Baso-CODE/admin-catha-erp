@@ -1,8 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -31,6 +31,9 @@ export default function InvoicesPageClient({
 }: InvoicesPageClientProps) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const request = useRef(0);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -56,8 +59,10 @@ export default function InvoicesPageClient({
   }, [search]);
 
   const loadInvoices = useCallback(async () => {
+    const revision = ++request.current;
     try {
       setLoading(true);
+      setLoadError(false);
 
       const response = await invoiceService.getAll({
         search: debouncedSearch || undefined,
@@ -66,11 +71,16 @@ export default function InvoicesPageClient({
         limit: 10,
       });
 
+      if (revision !== request.current) return;
       if (response.success) {
         setInvoices(response.data);
         setMeta(response.meta);
+      } else {
+        setLoadError(true);
       }
     } catch (error) {
+      if (revision !== request.current) return;
+      setLoadError(true);
       toast.error("Gagal memuat invoice", {
         description:
           error instanceof Error
@@ -78,16 +88,21 @@ export default function InvoicesPageClient({
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setLoading(false);
+      if (revision === request.current) setLoading(false);
     }
   }, [debouncedSearch, status, page]);
 
   useEffect(() => {
     void loadInvoices();
-  }, [loadInvoices]);
+    return () => { request.current += 1; };
+  }, [loadInvoices, refreshKey]);
+
+  const refreshList = useCallback(async () => {
+    setRefreshKey(value => value + 1);
+  }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Invoice Management</h1>
@@ -107,12 +122,12 @@ export default function InvoicesPageClient({
         </PermissionGuard>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">
         <Input
-          placeholder="Cari invoice, client, project..."
+          aria-label="Cari invoice" placeholder="Cari invoice, client, project..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="sm:max-w-sm"
+          className="min-w-0 flex-1 basis-48 sm:max-w-sm"
         />
 
         <Select
@@ -121,7 +136,7 @@ export default function InvoicesPageClient({
             setStatus(value as InvoiceStatus | "ALL");
             setPage(1);
           }}>
-          <SelectTrigger className="w-full sm:w-50">
+          <SelectTrigger aria-label="Filter status invoice" className="w-full min-w-0 sm:w-48">
             <SelectValue />
           </SelectTrigger>
 
@@ -135,47 +150,53 @@ export default function InvoicesPageClient({
             <SelectItem value="CANCELLED">Cancelled</SelectItem>
           </SelectContent>
         </Select>
+        <Button type="button" variant="outline" disabled={!(search || status !== "ALL")} onClick={() => { setSearch(""); setDebouncedSearch(""); setStatus("ALL"); setPage(1); }}><RotateCcw className="size-4" aria-hidden="true" /> Reset filter</Button>
       </div>
 
       {loading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
+        <div role="status" className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
           Memuat data invoice...
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="space-y-3 rounded-xl border bg-card p-6 text-center">
+          <p className="font-medium">Gagal memuat data invoice</p>
+          <Button type="button" variant="outline" onClick={() => void refreshList()}>Coba lagi</Button>
         </div>
       ) : invoices.length === 0 ? (
         <div className="flex min-h-60 items-center justify-center rounded-xl border text-sm text-muted-foreground">
-          Belum ada data invoice.
+          {search || status !== "ALL" ? "Tidak ada invoice yang sesuai filter." : "Belum ada data invoice."}
         </div>
       ) : (
         <InvoiceTable
           invoices={invoices}
           permissions={permissions}
-          onRefresh={loadInvoices}
+          onRefresh={refreshList}
         />
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Total {meta.total} invoice
+          {loadError ? "Data tidak tersedia" : loading ? "Memuat..." : `Total ${meta.total} invoice`}
         </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={page <= 1 || loading}
+            disabled={page <= 1 || loading || loadError}
             onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
             Previous
           </Button>
 
           <span className="text-sm">
-            {meta.page} / {Math.max(meta.totalPages, 1)}
+            {loadError ? "—" : `${meta.page} / ${Math.max(meta.totalPages, 1)}`}
           </span>
 
           <Button
             variant="outline"
             size="sm"
             disabled={
-              page >= meta.totalPages || loading || meta.totalPages === 0
+              page >= meta.totalPages || loading || loadError || meta.totalPages === 0
             }
             onClick={() => setPage((prev) => prev + 1)}>
             Next

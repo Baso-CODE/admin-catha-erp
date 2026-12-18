@@ -110,7 +110,7 @@ export function TeamTable({ permissions }: TeamTableProps) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row">
           <div className="relative w-full sm:max-w-sm">
@@ -144,8 +144,8 @@ export function TeamTable({ permissions }: TeamTableProps) {
         </PermissionGuard>
       </div>
 
-      <div className="rounded-xl border">
-        <Table>
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+        <Table scrollLabel="Daftar team" stickyHeader scrollControls>
           <TableHeader>
             <TableRow>
               <TableHead>Team</TableHead>
@@ -276,7 +276,7 @@ export function TeamTable({ permissions }: TeamTableProps) {
           {total} team · Halaman {page} dari {totalPages}
         </p>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"

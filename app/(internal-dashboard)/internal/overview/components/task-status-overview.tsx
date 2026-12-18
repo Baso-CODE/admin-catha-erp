@@ -11,27 +11,32 @@ export const TASK_STATUS_CONFIG = [
   {
     status: "TODO",
     label: "Todo",
-    color: "bg-zinc-400",
+    color: "bg-status-neutral-foreground",
+    badgeVariant: "status-neutral",
   },
   {
     status: "IN_PROGRESS",
     label: "In Progress",
-    color: "bg-blue-500",
+    color: "bg-status-info-foreground",
+    badgeVariant: "status-info",
   },
   {
     status: "REVIEW",
     label: "Review",
-    color: "bg-amber-500",
+    color: "bg-status-warning-foreground",
+    badgeVariant: "status-warning",
   },
   {
     status: "BLOCKED",
     label: "Blocked",
-    color: "bg-red-500",
+    color: "bg-status-danger-foreground",
+    badgeVariant: "status-danger",
   },
   {
     status: "COMPLETED",
     label: "Completed",
-    color: "bg-emerald-500",
+    color: "bg-status-success-foreground",
+    badgeVariant: "status-success",
   },
 ] as const;
 
@@ -54,7 +59,7 @@ export function TaskStatusOverview({
     counts && total > 0 ? Math.round((counts.COMPLETED / total) * 100) : 0;
 
   return (
-    <Card className="shadow-none">
+    <Card className="min-w-0 shadow-none">
       <CardHeader>
         <CardTitle>Task Overview</CardTitle>
         <CardDescription>
@@ -62,23 +67,23 @@ export function TaskStatusOverview({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5" aria-busy={loading}>
         {loading ? (
-          <div className="h-40 animate-pulse rounded-lg bg-muted" />
+          <div role="status" aria-label="Memuat statistik task" className="h-40 animate-pulse rounded-lg bg-muted" />
         ) : !counts ? (
-          <p className="text-sm text-muted-foreground">
+          <p role="alert" className="text-sm text-destructive">
             Gagal memuat statistik task.
           </p>
         ) : (
           <>
-            <div className="flex items-end justify-between">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-sm text-muted-foreground">Total Tasks</p>
-                <p className="text-3xl font-semibold">{total}</p>
+                <p className="text-3xl font-semibold tabular-nums">{total}</p>
               </div>
 
               <div className="text-right">
-                <p className="text-2xl font-semibold">
+                <p className="text-2xl font-semibold tabular-nums">
                   {total > 0 ? `${completionRate}%` : "—"}
                 </p>
                 <p className="text-xs text-muted-foreground">Completion Rate</p>
@@ -91,7 +96,7 @@ export function TaskStatusOverview({
               {TASK_STATUS_CONFIG.map((item) => (
                 <div
                   key={item.status}
-                  className={`${item.color} transition-all duration-500`}
+                  className={`${item.color} motion-safe:transition-all motion-safe:duration-500`}
                   style={{
                     width: `${
                       total > 0 ? (counts[item.status] / total) * 100 : 0

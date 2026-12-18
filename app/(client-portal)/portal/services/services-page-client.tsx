@@ -1,5 +1,7 @@
 "use client";
 
+import { portalStatusTone } from "../components/portal-presentation";
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -251,12 +253,12 @@ export function ClientServicesPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 p-4 sm:p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">My Services</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">My Services</h1>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             Pantau layanan dan progress pekerjaan perusahaan Anda berdasarkan
             kategori.
           </p>
@@ -292,6 +294,7 @@ export function ClientServicesPage() {
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <Input
+                aria-label="Cari layanan"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Cari service, kategori, atau project..."
@@ -364,8 +367,8 @@ export function ClientServicesPage() {
             </p>
           )}
 
-          <div className="max-w-full overflow-x-auto rounded-lg border">
-            <Table>
+          <div className="min-w-0 max-w-full rounded-lg border">
+            <Table scrollLabel="Daftar layanan" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Service</TableHead>
@@ -390,7 +393,7 @@ export function ClientServicesPage() {
                 ) : loadError ? (
                   <TableRow>
                     <TableCell colSpan={5} className="h-28 text-center">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="break-words text-sm text-muted-foreground">
                         Gagal memuat layanan.
                       </p>
 
@@ -516,14 +519,7 @@ export function ClientServicesPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const className =
-    status === "COMPLETED" || status === "ACTIVE"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300"
-      : status === "PAUSED"
-        ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
-        : status === "CANCELLED"
-          ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
-          : "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300";
+  const className = portalStatusTone(status);
 
   return (
     <Badge variant="outline" className={className}>
@@ -545,7 +541,7 @@ function Pagination({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="break-words text-sm text-muted-foreground">
         Halaman {totalPages === 0 ? 0 : page} dari {totalPages}
       </p>
 

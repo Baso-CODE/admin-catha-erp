@@ -5,28 +5,28 @@ import { cn } from "cn";
 export const TASK_STATUS_META = {
   TODO: {
     label: "Todo",
-    color: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300",
-    dot: "bg-zinc-400",
+    color: "bg-status-neutral text-status-neutral-foreground",
+    dot: "bg-status-neutral-foreground",
   },
   IN_PROGRESS: {
     label: "In Progress",
-    color: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-    dot: "bg-blue-500",
+    color: "bg-status-info text-status-info-foreground",
+    dot: "bg-status-info-foreground",
   },
   REVIEW: {
     label: "Review",
-    color: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    dot: "bg-amber-500",
+    color: "bg-status-warning text-status-warning-foreground",
+    dot: "bg-status-warning-foreground",
   },
   BLOCKED: {
     label: "Blocked",
-    color: "bg-red-500/10 text-red-700 dark:text-red-400",
-    dot: "bg-red-500",
+    color: "bg-status-danger text-status-danger-foreground",
+    dot: "bg-status-danger-foreground",
   },
   COMPLETED: {
     label: "Completed",
-    color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-    dot: "bg-emerald-500",
+    color: "bg-status-success text-status-success-foreground",
+    dot: "bg-status-success-foreground",
   },
 } satisfies Record<
   TaskStatus,
@@ -40,15 +40,15 @@ export const TASK_STATUS_META = {
 export const TASK_PRIORITY_META = {
   LOW: {
     label: "Low",
-    color: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300",
+    color: "bg-status-neutral text-status-neutral-foreground",
   },
   MEDIUM: {
     label: "Medium",
-    color: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    color: "bg-status-warning text-status-warning-foreground",
   },
   HIGH: {
     label: "High",
-    color: "bg-red-500/10 text-red-700 dark:text-red-400",
+    color: "bg-status-danger text-status-danger-foreground",
   },
 } satisfies Record<
   TaskPriority,

@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { RotateCcw } from "lucide-react";
 
 import {
   ClientItem,
@@ -30,6 +31,9 @@ export default function ClientsPageClient({
 }: ClientsPageClientProps) {
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const request = useRef(0);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -55,8 +59,10 @@ export default function ClientsPageClient({
   }, [search]);
 
   const loadClients = useCallback(async () => {
+    const revision = ++request.current;
     try {
       setLoading(true);
+      setLoadError(false);
 
       const response = await clientService.getClients({
         search: debouncedSearch || undefined,
@@ -65,11 +71,16 @@ export default function ClientsPageClient({
         limit: 10,
       });
 
+      if (revision !== request.current) return;
       if (response.success) {
         setClients(response.data);
         setMeta(response.meta);
+      } else {
+        setLoadError(true);
       }
     } catch (error) {
+      if (revision !== request.current) return;
+      setLoadError(true);
       toast.error("Gagal memuat client", {
         description:
           error instanceof Error
@@ -77,16 +88,21 @@ export default function ClientsPageClient({
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setLoading(false);
+      if (revision === request.current) setLoading(false);
     }
   }, [debouncedSearch, status, page]);
 
   useEffect(() => {
     void loadClients();
-  }, [loadClients]);
+    return () => { request.current += 1; };
+  }, [loadClients, refreshKey]);
+
+  const refreshList = useCallback(async () => {
+    setRefreshKey(value => value + 1);
+  }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Client Management</h1>
@@ -97,16 +113,16 @@ export default function ClientsPageClient({
         </div>
 
         <PermissionGuard permissions={permissions} required="client.create">
-          <CreateClientModal onSuccess={loadClients} />
+          <CreateClientModal onSuccess={refreshList} />
         </PermissionGuard>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">
         <Input
-          placeholder="Cari client..."
+          aria-label="Cari client" placeholder="Cari client..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="sm:max-w-sm"
+          className="min-w-0 flex-1 basis-48 sm:max-w-sm"
         />
 
         <Select
@@ -115,7 +131,7 @@ export default function ClientsPageClient({
             setStatus(value as ClientStatus | "ALL");
             setPage(1);
           }}>
-          <SelectTrigger className="w-full sm:w-45">
+          <SelectTrigger aria-label="Filter status client" className="w-full min-w-0 sm:w-48">
             <SelectValue />
           </SelectTrigger>
 
@@ -127,50 +143,56 @@ export default function ClientsPageClient({
             <SelectItem value="INACTIVE">Inactive</SelectItem>
           </SelectContent>
         </Select>
+        <Button type="button" variant="outline" disabled={!(search || status !== "ALL")} onClick={() => { setSearch(""); setDebouncedSearch(""); setStatus("ALL"); setPage(1); }}><RotateCcw className="size-4" aria-hidden="true" /> Reset filter</Button>
       </div>
 
-      <div className="rounded-xl border">
+      <div className="min-w-0">
         {loading ? (
-          <div className="flex min-h-60 items-center justify-center text-sm text-muted-foreground">
+          <div className="flex min-h-60 items-center justify-center rounded-xl border bg-card text-sm text-muted-foreground">
             Memuat data client...
           </div>
-        ) : clients.length === 0 ? (
-          <div className="flex min-h-60 items-center justify-center text-sm text-muted-foreground">
-            Belum ada data client.
+        ) : loadError ? (
+        <div role="alert" className="space-y-3 rounded-xl border bg-card p-6 text-center">
+          <p className="font-medium">Gagal memuat data client</p>
+          <Button type="button" variant="outline" onClick={() => void refreshList()}>Coba lagi</Button>
+        </div>
+      ) : clients.length === 0 ? (
+          <div className="flex min-h-60 items-center justify-center rounded-xl border bg-card text-sm text-muted-foreground">
+            {search || status !== "ALL" ? "Tidak ada client yang sesuai filter." : "Belum ada data client."}
           </div>
         ) : (
           <ClientTable
             clients={clients}
             permissions={permissions}
             loading={loading}
-            onRefresh={loadClients}
+            onRefresh={refreshList}
           />
         )}
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Total {meta.total} client
+          {loadError ? "Data tidak tersedia" : loading ? "Memuat..." : `Total ${meta.total} client`}
         </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={page <= 1 || loading}
+            disabled={page <= 1 || loading || loadError}
             onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
             Previous
           </Button>
 
           <span className="text-sm">
-            {meta.page} / {Math.max(meta.totalPages, 1)}
+            {loadError ? "—" : `${meta.page} / ${Math.max(meta.totalPages, 1)}`}
           </span>
 
           <Button
             variant="outline"
             size="sm"
             disabled={
-              page >= meta.totalPages || loading || meta.totalPages === 0
+              page >= meta.totalPages || loading || loadError || meta.totalPages === 0
             }
             onClick={() => setPage((prev) => prev + 1)}>
             Next

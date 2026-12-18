@@ -2,7 +2,7 @@
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Invoice, invoiceService } from "@/app/services/invoice.service";
@@ -57,6 +57,7 @@ export function PaymentForm({ payment }: PaymentFormProps) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   const [form, setForm] = useState<FormState>({
     invoiceId: payment?.invoiceId ?? "",
@@ -163,9 +164,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
   };
 
   const handleSubmit = async () => {
-    if (!validate()) return;
+    if (submitLock.current || !validate()) return;
 
     try {
+      submitLock.current=true;
       setSubmitting(true);
 
       const response = isEdit
@@ -207,19 +209,20 @@ export function PaymentForm({ payment }: PaymentFormProps) {
         },
       );
     } finally {
+      submitLock.current=false;
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy={submitting}>
       <div className="space-y-6">
-        <div className="rounded-xl border p-5">
+        <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="mb-4 font-semibold">Informasi Payment</h2>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 md:col-span-2">
-              <Label>Invoice</Label>
+            <div className="min-w-0 space-y-2 md:col-span-2">
+              <Label htmlFor="payment-invoice">Invoice <span className="text-destructive" aria-hidden="true">*</span></Label>
 
               <Select
                 value={form.invoiceId}
@@ -230,7 +233,7 @@ export function PaymentForm({ payment }: PaymentFormProps) {
                     invoiceId: value,
                   }))
                 }>
-                <SelectTrigger>
+                <SelectTrigger id="payment-invoice" aria-required="true" className="w-full min-w-0">
                   <SelectValue placeholder="Pilih invoice" />
                 </SelectTrigger>
 
@@ -244,10 +247,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Jumlah Pembayaran</Label>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="payment-amount">Jumlah Pembayaran <span className="text-destructive" aria-hidden="true">*</span></Label>
 
-              <Input
+              <Input id="payment-amount" aria-required="true"
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -261,17 +264,17 @@ export function PaymentForm({ payment }: PaymentFormProps) {
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Tanggal Pembayaran</Label>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="payment-date">Tanggal Pembayaran <span className="text-destructive" aria-hidden="true">*</span></Label>
 
-              <AdminDatePicker kind="date"  value={form.paymentDate} onValueChange={cathaDateValue => setForm((prev) => ({
+              <AdminDatePicker id="payment-date" aria-required="true" kind="date"  value={form.paymentDate} onValueChange={cathaDateValue => setForm((prev) => ({
                     ...prev,
                     paymentDate: cathaDateValue,
                   }))} />
             </div>
 
-            <div className="space-y-2">
-              <Label>Metode Pembayaran</Label>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="payment-method">Metode Pembayaran</Label>
 
               <Select
                 value={form.paymentMethod}
@@ -281,7 +284,7 @@ export function PaymentForm({ payment }: PaymentFormProps) {
                     paymentMethod: value as PaymentMethod,
                   }))
                 }>
-                <SelectTrigger>
+                <SelectTrigger id="payment-method" className="w-full min-w-0">
                   <SelectValue />
                 </SelectTrigger>
 
@@ -298,10 +301,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Reference</Label>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="payment-reference">Reference</Label>
 
-              <Input
+              <Input id="payment-reference"
                 value={form.reference}
                 placeholder="Nomor referensi transaksi"
                 onChange={(event) =>
@@ -313,10 +316,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
               />
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label>Proof URL</Label>
+            <div className="min-w-0 space-y-2 md:col-span-2">
+              <Label htmlFor="payment-proof">Proof URL</Label>
 
-              <Input
+              <Input id="payment-proof"
                 value={form.proofUrl}
                 placeholder="https://..."
                 onChange={(event) =>
@@ -328,10 +331,10 @@ export function PaymentForm({ payment }: PaymentFormProps) {
               />
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label>Notes</Label>
+            <div className="min-w-0 space-y-2 md:col-span-2">
+              <Label htmlFor="payment-notes">Notes</Label>
 
-              <Textarea
+              <Textarea id="payment-notes"
                 rows={5}
                 value={form.notes}
                 placeholder="Catatan pembayaran..."
@@ -348,7 +351,7 @@ export function PaymentForm({ payment }: PaymentFormProps) {
       </div>
 
       <div>
-        <div className="sticky top-6 rounded-xl border p-5">
+        <div className="min-w-0 lg:sticky lg:top-6 rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="mb-4 font-semibold">Ringkasan Invoice</h2>
 
           {!selectedInvoice ? (

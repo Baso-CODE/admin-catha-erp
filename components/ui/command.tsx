@@ -36,27 +36,31 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  commandProps,
+  contentProps,
   ...props
 }: React.ComponentProps<typeof Dialog> & {
   title?: string;
   description?: string;
   className?: string;
   showCloseButton?: boolean;
+  commandProps?: Omit<React.ComponentProps<typeof Command>, "children">;
+  contentProps?: Pick<React.ComponentProps<typeof DialogContent>, "onCloseAutoFocus">;
 }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
-
       <DialogContent
         className={cn(
           "top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0",
           className,
         )}
-        showCloseButton={showCloseButton}>
-        <Command className="rounded-none">{children}</Command>
+        showCloseButton={showCloseButton}
+        {...contentProps}>
+        <DialogHeader className="sr-only">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <Command className="rounded-none" {...commandProps}>{children}</Command>
       </DialogContent>
     </Dialog>
   );

@@ -17,9 +17,9 @@ interface ProjectOverviewProps {
 
 export function ProjectOverview({ project }: ProjectOverviewProps) {
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border p-5 lg:col-span-2">
+    <div className="min-w-0 space-y-5">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-3">
+        <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5 xl:col-span-2">
           <div className="mb-5">
             <h3 className="font-semibold">Informasi Project</h3>
 
@@ -28,7 +28,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
             </p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <InfoItem
               icon={FolderKanban}
               label="Project Type"
@@ -75,7 +75,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
           </div>
         </div>
 
-        <div className="rounded-xl border p-5">
+        <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-5">
             <h3 className="font-semibold">Contract</h3>
 
@@ -86,7 +86,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 
           {project.contract ? (
             <div className="space-y-2">
-              <p className="font-medium">{project.contract.title}</p>
+              <p className="wrap-anywhere font-medium">{project.contract.title}</p>
 
               <p className="font-mono text-xs text-muted-foreground">
                 {project.contract.contractNo}
@@ -100,7 +100,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryCard
           icon={PackageCheck}
           label="Services"
@@ -126,16 +126,16 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
         />
       </div>
 
-      <div className="rounded-xl border p-5">
+      <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
         <h3 className="mb-2 font-semibold">Deskripsi</h3>
 
-        <div className="whitespace-pre-wrap text-sm text-muted-foreground">
+        <div className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
           {project.description || "Belum ada deskripsi project."}
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border p-5">
+        <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <p className="text-xs text-muted-foreground">Dibuat</p>
 
           <p className="mt-1 text-sm font-medium">
@@ -143,7 +143,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
           </p>
         </div>
 
-        <div className="rounded-xl border p-5">
+        <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <p className="text-xs text-muted-foreground">Terakhir Diperbarui</p>
 
           <p className="mt-1 text-sm font-medium">
@@ -163,15 +163,15 @@ interface InfoItemProps {
 
 function InfoItem({ icon: Icon, label, value }: InfoItemProps) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="rounded-md bg-muted p-2">
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="shrink-0 rounded-md bg-muted p-2">
         <Icon className="size-4 text-muted-foreground" />
       </div>
 
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
 
-        <div className="mt-1 wrap-break-words text-sm font-medium">{value}</div>
+        <div className="mt-1 wrap-anywhere text-sm font-medium">{value}</div>
       </div>
     </div>
   );
@@ -185,12 +185,12 @@ interface SummaryCardProps {
 
 function SummaryCard({ icon: Icon, label, value }: SummaryCardProps) {
   return (
-    <div className="rounded-xl border p-5">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs text-muted-foreground">{label}</p>
 
-          <p className="mt-1 text-2xl font-semibold">{value}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
         </div>
 
         <div className="rounded-lg bg-muted p-2">

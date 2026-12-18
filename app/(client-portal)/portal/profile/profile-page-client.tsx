@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { PortalState } from "../components/portal-state";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -16,15 +18,23 @@ export function ClientProfilePage() {
   const [profile, setProfile] = useState<ClientProfile | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
 
   const loadProfile = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getProfile();
 
+      if (request.current !== current) return;
+
       setProfile(response.data);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil profile.", {
         description:
           error instanceof Error
@@ -32,34 +42,29 @@ export function ClientProfilePage() {
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadProfile();
+    return () => { request.current++; };
   }, [loadProfile]);
 
   if (isLoading) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">Memuat profile...</div>
-    );
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="loading" title="Memuat profil..." /></div>;
   }
 
-  if (!profile) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Profile tidak tersedia.
-      </div>
-    );
+  if (loadError || !profile) {
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="error" title="Profil tidak dapat dimuat" onRetry={() => void loadProfile()} /></div>;
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">Profile</h1>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           Informasi akun, contact person, perusahaan, dan keamanan akun Anda.
         </p>
       </div>

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import {
   Popover,
   PopoverContent,
@@ -104,9 +105,10 @@ function PropertyRow({
 }
 
 export function TaskTableProperties({
-  controller,
+  controller, actions,
 }: {
   controller: TaskTablePreferencesController;
+  actions?: ReactNode;
 }) {
   const { preferences, ready, reset, moveColumn, storageUnavailable } =
     controller;
@@ -118,10 +120,10 @@ export function TaskTableProperties({
     }),
   );
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
       <div className="text-xs text-muted-foreground" role="status">
         {preferences.order.length - preferences.hidden.length} /{" "}
-        {preferences.order.length} properties ditampilkan
+        {preferences.order.length} properties standar ditampilkan
         {storageUnavailable && (
           <span className="ml-2">
             Preferensi tidak dapat disimpan; perubahan hanya berlaku selama
@@ -129,6 +131,7 @@ export function TaskTableProperties({
           </span>
         )}
       </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" size="sm" disabled={!ready}>
@@ -138,7 +141,7 @@ export function TaskTableProperties({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-80 max-w-[calc(100vw-2rem)] gap-3 p-3">
+          className="w-80 max-w-[calc(100vw-2rem)] max-h-[min(85dvh,640px)] overflow-y-auto gap-3 p-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Table Properties</h3>
             <Button type="button" size="sm" variant="ghost" onClick={reset}>
@@ -179,6 +182,8 @@ export function TaskTableProperties({
           </p>
         </PopoverContent>
       </Popover>
+      {actions}
+      </div>
     </div>
   );
 }

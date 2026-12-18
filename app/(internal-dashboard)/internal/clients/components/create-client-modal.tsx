@@ -1,8 +1,12 @@
 "use client";
 
+import { useQuickCreateRequest } from "@/hooks/use-quick-create-request";
+import { FormDialogContent, FormDialogHeader, FormDialogBody, FormDialogFooter, FormReferenceStatus, FormLabel, FormFieldError } from "@/components/ui/form-dialog";
+import { fieldAccessibility, focusFirstInvalidField } from "@/lib/form-presentation";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -18,10 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -66,6 +67,11 @@ interface CreateClientModalProps {
 
 export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
   const [open, setOpen] = useState(false);
+  useQuickCreateRequest("client",setOpen);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [referenceError,setReferenceError]=useState(false);
+  const [referenceRevision,setReferenceRevision]=useState(0);
+  const submitLock = useRef(false);
   const [loading, setLoading] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [accountManagers, setAccountManagers] = useState<UserOptionItem[]>([]);
@@ -105,6 +111,9 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
 
   useEffect(() => {
     if (!open) return;
+    let active=true;
+    setReferenceError(false);
+    setAccountManagers([]);
 
     async function loadAccountManagers() {
       try {
@@ -115,10 +124,14 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
           limit: 100,
         });
 
+        if (!active) return;
+        if (!response.success) throw new Error("Gagal memuat pilihan Account Manager.");
         if (response.success) {
           setAccountManagers(response.data);
         }
       } catch (error) {
+        if (!active) return;
+        setReferenceError(true);
         toast.error("Gagal memuat Account Manager", {
           description:
             error instanceof Error
@@ -126,12 +139,13 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
               : "Terjadi kesalahan pada server.",
         });
       } finally {
-        setLoadingUsers(false);
+        if(active)setLoadingUsers(false);
       }
     }
 
     void loadAccountManagers();
-  }, [open]);
+    return ()=>{active=false;};
+  }, [open,referenceRevision]);
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -151,6 +165,8 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
   };
 
   const onSubmit = async (values: CreateClientFormValues) => {
+    if (submitLock.current || loadingUsers || referenceError) return;
+    submitLock.current=true;
     try {
       setLoading(true);
 
@@ -183,12 +199,13 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
             : "Terjadi kesalahan saat membuat client.",
       });
     } finally {
+      submitLock.current=false;
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={value=>{if(!submitLock.current&&!loading) handleOpenChange(value);}}>
       <DialogTrigger asChild>
         <Button className="gap-2">
           <Plus className="size-4" />
@@ -196,32 +213,32 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
+      <FormDialogContent busy={loading} className="sm:max-w-xl">
+        <FormDialogHeader>
           <DialogTitle>Tambah Client</DialogTitle>
 
           <DialogDescription>
             Tambahkan data perusahaan dan tentukan Account Manager yang
             bertanggung jawab.
           </DialogDescription>
-        </DialogHeader>
+        </FormDialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+        <form ref={formRef} aria-busy={loading}
+          onSubmit={handleSubmit(onSubmit,()=>{window.requestAnimationFrame(()=>focusFirstInvalidField(formRef.current));})}
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <FormDialogBody>
+          <FormReferenceStatus loading={loadingUsers} error={referenceError} onRetry={()=>setReferenceRevision(n=>n+1)}/>
           <div className="space-y-2">
-            <Label htmlFor="companyName">Nama Perusahaan</Label>
+            <FormLabel htmlFor="companyName" required>Nama Perusahaan</FormLabel>
 
             <Input
-              id="companyName"
+              id="companyName" {...fieldAccessibility("companyName",errors.companyName,true)}
               placeholder="PT Contoh Indonesia"
               disabled={loading}
               {...register("companyName")}
             />
 
-            {errors.companyName && (
-              <p className="text-xs text-destructive">
-                {errors.companyName.message}
-              </p>
-            )}
+            <FormFieldError id="companyName">{errors.companyName?.message}</FormFieldError>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -252,17 +269,13 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
             <Label htmlFor="website">Website</Label>
 
             <Input
-              id="website"
+              id="website" {...fieldAccessibility("website",errors.website,false)}
               placeholder="https://company.com"
               disabled={loading}
               {...register("website")}
             />
 
-            {errors.website && (
-              <p className="text-xs text-destructive">
-                {errors.website.message}
-              </p>
-            )}
+            <FormFieldError id="website">{errors.website?.message}</FormFieldError>
           </div>
 
           <div className="space-y-2">
@@ -278,7 +291,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label htmlFor="client-status">Status</Label>
 
               <Select
                 value={status}
@@ -289,7 +302,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
                     shouldDirty: true,
                   })
                 }>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="client-status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
 
@@ -302,7 +315,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Account Manager</Label>
+              <FormLabel htmlFor="client-account-manager" required>Account Manager</FormLabel>
 
               <Select
                 value={accountManagerId || undefined}
@@ -314,7 +327,7 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
                     shouldTouch: true,
                   })
                 }>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="client-account-manager" {...fieldAccessibility("client-account-manager",errors.accountManagerId,true)} className="w-full">
                   <SelectValue
                     placeholder={
                       loadingUsers ? "Memuat..." : "Pilih Account Manager"
@@ -336,13 +349,9 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
                 </SelectContent>
               </Select>
 
-              {errors.accountManagerId && (
-                <p className="text-xs text-destructive">
-                  {errors.accountManagerId.message}
-                </p>
-              )}
+              <FormFieldError id="client-account-manager">{errors.accountManagerId?.message}</FormFieldError>
 
-              {!loadingUsers && accountManagers.length === 0 && (
+              {!loadingUsers && !referenceError && accountManagers.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   Belum ada user yang memiliki akses sebagai Account Manager.
                 </p>
@@ -355,9 +364,10 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
             disabled={loading}
             onChange={(ids) => setValue("serviceIds", ids, { shouldDirty: true, shouldValidate: true })}
           />
-          {errors.serviceIds && <p className="text-xs text-destructive">Pilihan layanan tidak valid.</p>}
+          <FormFieldError id="client-services">{errors.serviceIds ? "Pilihan layanan tidak valid." : undefined}</FormFieldError>
 
-          <DialogFooter className="pt-2">
+          </FormDialogBody>
+          <FormDialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -366,13 +376,13 @@ export function CreateClientModal({ onSuccess }: CreateClientModalProps) {
               Batal
             </Button>
 
-            <Button type="submit" disabled={loading || loadingUsers}>
+            <Button type="submit" disabled={loading || loadingUsers || referenceError}>
               {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Simpan Client
+              {loading ? "Menyimpan..." : "Simpan Client"}
             </Button>
-          </DialogFooter>
+          </FormDialogFooter>
         </form>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

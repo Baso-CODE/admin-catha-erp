@@ -1,5 +1,7 @@
 "use client";
 
+import { PortalState } from "../components/portal-state";
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,7 +10,7 @@ import {
   Loader2,
   Search,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -43,6 +45,8 @@ export function ClientDocumentsPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,8 +59,10 @@ export function ClientDocumentsPage() {
   }, [search]);
 
   const loadDocuments = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getDocuments({
         search: debouncedSearch || undefined,
@@ -64,20 +70,25 @@ export function ClientDocumentsPage() {
         limit: 20,
       });
 
+      if (request.current !== current) return;
+
       setItems(response.data);
       setTotal(response.meta.total);
       setTotalPages(response.meta.totalPages);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error(
         error instanceof Error ? error.message : "Gagal mengambil dokumen.",
       );
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, [debouncedSearch, page]);
 
   useEffect(() => {
     void loadDocuments();
+    return () => { request.current++; };
   }, [loadDocuments]);
 
   async function downloadDocument(documentId: string) {
@@ -105,24 +116,24 @@ export function ClientDocumentsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
           Documents Center
         </h1>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           Akses dokumen project, deliverable, dan contract yang telah dibagikan
           kepada perusahaan Anda.
         </p>
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Client Documents</CardTitle>
 
           <CardDescription>
-            Total {total} dokumen yang dapat diakses.
+            {loadError || isLoading ? "—" : total} total dokumen yang dapat diakses.
           </CardDescription>
         </CardHeader>
 
@@ -131,6 +142,7 @@ export function ClientDocumentsPage() {
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
             <Input
+              aria-label="Cari dokumen"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari nama dokumen..."
@@ -138,8 +150,11 @@ export function ClientDocumentsPage() {
             />
           </div>
 
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
+          {isLoading ? <PortalState kind="loading" title="Memuat data..." /> : loadError ? (
+            <PortalState kind="error" title="Dokumen tidak dapat dimuat" onRetry={() => void loadDocuments()} />
+          ) : items.length === 0 ? <PortalState kind="empty" title="Dokumen tidak ditemukan" /> : (
+          <div className="min-w-0 rounded-lg border">
+            <Table scrollLabel="Daftar dokumen" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Document</TableHead>
@@ -152,25 +167,7 @@ export function ClientDocumentsPage() {
               </TableHeader>
 
               <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-28 text-center text-muted-foreground">
-                      <Loader2 className="mx-auto size-5 animate-spin" />
-                      <p className="mt-2">Memuat dokumen...</p>
-                    </TableCell>
-                  </TableRow>
-                ) : items.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-28 text-center text-muted-foreground">
-                      Belum ada dokumen yang tersedia.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  items.map((item) => (
+                {items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -217,22 +214,22 @@ export function ClientDocumentsPage() {
                         </Button>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
+                  ))}
               </TableBody>
             </Table>
           </div>
+          )}
 
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Halaman {totalPages === 0 ? 0 : page} dari {totalPages}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `Halaman ${totalPages === 0 ? 0 : page} dari ${totalPages}`}
             </p>
 
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page <= 1 || isLoading}
+                disabled={page <= 1 || isLoading || loadError}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}>
                 <ChevronLeft className="size-4" />
                 Sebelumnya
@@ -241,7 +238,7 @@ export function ClientDocumentsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages || totalPages === 0 || isLoading}
+                disabled={page >= totalPages || totalPages === 0 || isLoading || loadError}
                 onClick={() => setPage((current) => current + 1)}>
                 Selanjutnya
                 <ChevronRight className="size-4" />

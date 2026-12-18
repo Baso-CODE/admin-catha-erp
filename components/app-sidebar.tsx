@@ -1,243 +1,18 @@
 "use client";
 
-import { TASK_PERMISSIONS } from "@/app/(internal-dashboard)/internal/tasks/components/task-permissions";
 import { authService } from "@/app/services/auth.service";
 import { AUTH_REFRESH_ENABLED } from "@/lib/session-refresh";
-import { ShieldCheck, BookOpen } from "lucide-react";
-import { NavFavorites } from "@/components/nav-favorites";
-import { NavMain } from "@/components/nav-main";
-import { NavSecondary } from "@/components/nav-secondary";
-import { NavWorkspaces } from "@/components/nav-workspaces";
-import { TeamSwitcher } from "@/components/team-switcher";
+import { getActiveInternalNav, getInternalNavigation } from "@/lib/internal-navigation";
+import { InternalSidebarNavigation, InternalSidebarSupport } from "@/components/internal-sidebar-navigation";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarRail,
+  Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu,
+  SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  Building2Icon,
-  ClipboardList,
-  FolderKanbanIcon,
-  HelpCircleIcon,
-  LayoutDashboardIcon,
-  LogOut,
-  ReceiptTextIcon,
-  Search,
-  UsersIcon,
-  WorkflowIcon,
-} from "lucide-react";
+import { Building2Icon, LogOut, Search } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import * as React from "react";
 import { toast } from "sonner";
-import { SidebarSearch } from "./sidebar-search";
-
-const data = {
-  teams: [
-    {
-      name: "ERP Catha",
-      logo: <Building2Icon />,
-      plan: "Agency Operations",
-    },
-  ],
-
-  navMain: [
-    {
-      title: "Overview",
-      url: "/internal",
-      icon: <LayoutDashboardIcon />,
-      permission: null,
-    },
-    {
-      title: "CRM & Leads",
-      url: "/internal/crm",
-      icon: <UsersIcon />,
-      permission: "crm.lead.read",
-    },
-    {
-      title: "Quotations",
-      url: "/internal/quotations",
-      icon: <ReceiptTextIcon />,
-      permission: "crm.quotation.read",
-    },
-
-    {
-      title: "Clients & Contracts",
-      url: "/internal/clients",
-      icon: <Building2Icon />,
-      permission: "client.read",
-    },
-
-    {
-      title: "Master Data & Workflow",
-      url: "/internal/master-data",
-      icon: <WorkflowIcon />,
-      permission: "master.service.read",
-    },
-
-    {
-      title: "Projects",
-      url: "/internal/projects",
-      icon: <FolderKanbanIcon />,
-      permission: "project.read",
-    },
-
-    {
-      title: "Task Management",
-      url: "/internal/tasks",
-      icon: <ClipboardList />,
-      permission: TASK_PERMISSIONS.READ,
-    },
-    {
-      title: "Documents & Knowledge Base",
-      url: "/internal/knowledge",
-      icon: <BookOpen />,
-      permission: "knowledge.read",
-    },
-    {
-      title: "Finance",
-      url: "/internal/finance",
-      icon: <ReceiptTextIcon />,
-      permission: "invoice.read",
-    },
-  ],
-
-  navSecondary: [
-    {
-      title: "Support Tickets",
-      url: "/internal/support",
-      icon: <HelpCircleIcon />,
-      permission: "client.read",
-    },
-  ],
-
-  favorites: [
-    {
-      name: "User Management",
-      url: "/internal/users",
-      emoji: "🛡️",
-      permission: "admin.user.read",
-    },
-
-    {
-      name: "Team Management",
-      url: "/internal/teams",
-      emoji: "👥",
-      permission: "admin.team.read",
-    },
-    {
-      name: "Role & Permission",
-      url: "/internal/roles",
-      emoji: "🔐",
-      permission: "admin.role.read",
-    },
-    {
-      name: "Audit Logs",
-      url: "/internal/audit-logs",
-      emoji: "📋",
-      permission: "admin.audit.read",
-    },
-  ],
-
-  workspaces: [
-    {
-      name: "Modul Operasional",
-      emoji: "⚡",
-      pages: [
-        {
-          name: "Daftar Klien",
-          url: "/internal/clients",
-          emoji: "👥",
-          permission: "client.read",
-        },
-        {
-          name: "Tracking Progress Task",
-          url: "/internal/tasks",
-          emoji: "📊",
-          permission: TASK_PERMISSIONS.READ,
-        },
-        {
-          name: "Invoice",
-          url: "/internal/finance/invoices",
-          emoji: "🧾",
-          permission: "invoice.read",
-        },
-        {
-          name: "Pembayaran",
-          url: "/internal/finance/payments",
-          emoji: "💰",
-          permission: "payment.read",
-        },
-        {
-          name: "AR Aging Report",
-          url: "/internal/finance/aging",
-          emoji: "📊",
-          permission: "invoice.read",
-        },
-        {
-          name: "Finance Reports",
-          url: "/internal/finance/reports",
-          emoji: "📑",
-          permission: "invoice.read",
-        },
-
-        {
-          name: "Revenue Report",
-          url: "/internal/reports/revenue",
-          emoji: "📊",
-          permission: "invoice.read",
-          requiredPermissions: ["invoice.read", "payment.read"],
-        },
-
-        {
-          name: "Recurring Billing",
-          url: "/internal/finance/recurring-billing",
-          emoji: "🔄",
-          permission: "recurring_billing.read",
-        },
-
-        {
-          name: "Profitability",
-          url: "/internal/finance/profitability",
-          emoji: "📈",
-          permission: "profitability.read",
-        },
-        {
-          name: "Reporting & Analytics",
-          url: "/internal/reports",
-          emoji: "📊",
-          permission: null,
-          accessMode: "reporting" as const,
-        },
-
-        {
-          name: "Project Report",
-          url: "/internal/reports/projects",
-          emoji: "📊",
-          permission: "project.read",
-        },
-
-        {
-          name: "Team Workload Report",
-          url: "/internal/reports/team-workload",
-          emoji: "👥",
-          permission: "task.read",
-        },
-
-        {
-          name: "Client KPI Report",
-          url: "/internal/reports/clients",
-          emoji: "📈",
-          permission: "client.read",
-        },
-      ],
-    },
-  ],
-};
+import { useGlobalCommand } from "./global-command-provider";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   permissions: string[];
@@ -246,60 +21,14 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 export function AppSidebar({ permissions, ...props }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { isMobile, setOpenMobile, state } = useSidebar();
+  const offcanvasCollapsed = !isMobile && state === "collapsed" && (props.collapsible ?? "offcanvas") === "offcanvas";
+  const {openCommand} = useGlobalCommand();
+  const navigation = getInternalNavigation(permissions, AUTH_REFRESH_ENABLED);
+  const activeHref = getActiveInternalNav(pathname, navigation)?.href;
+  const support = navigation.find(group => group.id === "support");
 
-  const [searchOpen, setSearchOpen] = React.useState(false);
-
-  const hasPermission = (permission?: string | null) => {
-    if (!permission) return true;
-    return permissions.includes(permission);
-  };
-
-  const canAccessMenu = (item: {
-    permission?: string | null;
-    requiredPermissions?: string[];
-    accessMode?: "reporting";
-  }) => {
-    if (item.accessMode === "reporting") {
-      return (
-        permissions.includes("client.read") ||
-        permissions.includes("project.read") ||
-        permissions.includes("task.read") ||
-        (permissions.includes("invoice.read") &&
-          permissions.includes("payment.read"))
-      );
-    }
-
-    if (item.requiredPermissions?.length) {
-      return item.requiredPermissions.every((permission) =>
-        permissions.includes(permission),
-      );
-    }
-
-    return hasPermission(item.permission);
-  };
-  const navMain = data.navMain
-    .filter((item) => hasPermission(item.permission))
-    .map((item) => ({
-      ...item,
-      isActive:
-        pathname === item.url ||
-        (item.url !== "/internal" && pathname.startsWith(`${item.url}/`)),
-    }));
-
-  const navSecondary = data.navSecondary.filter((item) =>
-    hasPermission(item.permission),
-  );
-
-  const favorites = data.favorites.filter((item) =>
-    hasPermission(item.permission),
-  );
-
-  const workspaces = data.workspaces
-    .map((workspace) => ({
-      ...workspace,
-      pages: workspace.pages.filter((page) => canAccessMenu(page)),
-    }))
-    .filter((workspace) => workspace.pages.length > 0);
+  const closeMobile = () => { if (isMobile) setOpenMobile(false); };
 
   const handleLogout = async () => {
     try {
@@ -315,62 +44,59 @@ export function AppSidebar({ permissions, ...props }: AppSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r-0" {...props}>
-      <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
-
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => setSearchOpen(true)}
-              tooltip="Cari menu"
-              className="justify-start gap-3">
-              <Search className="size-4" />
-
-              <span className="flex-1 text-left">Cari Menu</span>
-
-              <span className="text-xs text-muted-foreground">⌘K</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
-        <NavMain items={navMain} />
-      </SidebarHeader>
-
-      <SidebarContent>
-        <NavFavorites favorites={favorites} />
-        <NavWorkspaces workspaces={workspaces} />
-        <NavSecondary items={navSecondary} className="mt-auto" />
-      </SidebarContent>
-
-      <SidebarFooter className="border-t border-sidebar-border p-2">
-        <SidebarMenu>
-          {AUTH_REFRESH_ENABLED && (
+    <>
+      <Sidebar className="border-sidebar-border" {...props}>
+        <SidebarHeader inert={offcanvasCollapsed} className="shrink-0 gap-2 border-b border-sidebar-border p-2">
+          <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => router.push("/internal/security")} isActive={pathname === "/internal/security"} tooltip="Security & Sessions" className="justify-start gap-3">
-                <ShieldCheck className="size-4 shrink-0" />
-                <span>Security & Sessions</span>
+              <SidebarMenuButton asChild size="lg" tooltip="ERP Catha">
+                <Link href="/internal" prefetch={false} onClick={closeMobile} title="ERP Catha">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                    <Building2Icon aria-hidden="true" />
+                  </div>
+                  <div className="grid min-w-0 flex-1 text-left">
+                    <span className="truncate text-sm font-semibold text-foreground">ERP Catha</span>
+                    <span className="truncate text-xs text-muted-foreground">Agency Operations</span>
+                  </div>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-          )}
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={handleLogout}
-              className="w-full justify-start gap-3 text-destructive transition-colors hover:bg-destructive/10 hover:text-destructive"
-              tooltip="Keluar Sistem">
-              <LogOut className="size-4 shrink-0" />
-              <span>Keluar Sistem</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                type="button"
+                onClick={() => openCommand()}
+                tooltip="Pencarian global"
+                aria-keyshortcuts="Control+K Meta+K"
+                className="h-9 justify-start border border-sidebar-border bg-card gap-2">
+                <Search className="size-4" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-left">Cari di ERP</span>
+                <kbd className="hidden shrink-0 rounded border border-sidebar-border px-1 text-[10px] text-muted-foreground md:inline-flex">⌘/Ctrl K</kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
 
-      <SidebarRail />
-      <SidebarSearch
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        permissions={permissions}
-      />
-    </Sidebar>
+        <SidebarContent inert={offcanvasCollapsed} className="min-h-0 overflow-y-auto py-1">
+          <InternalSidebarNavigation groups={navigation} activeHref={activeHref} pathname={pathname} />
+        </SidebarContent>
+
+        <SidebarFooter inert={offcanvasCollapsed} className="shrink-0 border-t border-sidebar-border p-2">
+          <InternalSidebarSupport group={support} activeHref={activeHref} pathname={pathname} />
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                type="button"
+                onClick={handleLogout}
+                className="w-full justify-start gap-3 text-destructive transition-colors hover:bg-destructive/10 hover:text-destructive"
+                tooltip="Keluar Sistem">
+                <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                <span>Keluar Sistem</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+    </>
   );
 }

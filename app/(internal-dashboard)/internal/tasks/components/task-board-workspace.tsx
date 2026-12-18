@@ -105,7 +105,7 @@ function BoardCard({ task, permissions, canManage, onMove }: BoardCardProps) {
         transform: CSS.Transform.toString(transform),
         transition,
       }}
-      className={`rounded-lg border bg-card p-3 shadow-sm ${
+      className={`min-w-0 rounded-lg border bg-card p-3 shadow-xs ${
         isDragging ? "relative z-50 opacity-60" : ""
       }`}>
       <div className="flex items-start gap-2">
@@ -132,13 +132,13 @@ function BoardCard({ task, permissions, canManage, onMove }: BoardCardProps) {
             {...attributes}
             {...listeners}
             aria-label={`Pindahkan task ${task.title}`}
-            className="touch-none cursor-grab rounded p-1 text-muted-foreground hover:bg-muted active:cursor-grabbing">
+            className="touch-none cursor-grab rounded-md p-2 text-muted-foreground hover:bg-muted active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <GripVertical className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
-      <p className="mt-2 truncate text-xs text-muted-foreground">
+      <p className="mt-2 wrap-anywhere text-xs text-muted-foreground">
         {task.project?.name ?? "—"}
       </p>
 
@@ -303,7 +303,7 @@ function BoardColumn({
 
   return (
     <section
-      className="flex min-h-[500px] w-72 shrink-0 flex-col rounded-xl border bg-muted/20"
+      className="flex min-h-[420px] w-[min(17rem,85vw)] max-w-full shrink-0 flex-col rounded-xl border bg-muted/30 sm:w-72"
       aria-label={`Kolom ${meta.label}`}
       aria-busy={loading}>
       <div
@@ -526,7 +526,7 @@ export function TaskBoardWorkspace({
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragEnd={handleDragEnd}>
-        <div className="flex items-start gap-4 overflow-x-auto pb-4">
+        <div role="region" aria-label="Board task, dapat digeser horizontal" tabIndex={0} className="flex min-w-0 items-start gap-3 overflow-x-auto rounded-lg pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           {visibleStatuses.map((status) => (
             <BoardColumn
               key={status}

@@ -33,15 +33,15 @@ export function LeadFilters({
   const hasFilter = Boolean(search || status);
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap">
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari kode, company, PIC, email..."
+            aria-label="Cari lead" placeholder="Cari kode, company, PIC, email..."
             className="pl-9"
           />
         </div>
@@ -56,7 +56,7 @@ export function LeadFilters({
 
             onStatusChange(value);
           }}>
-          <SelectTrigger className="w-full sm:w-52">
+          <SelectTrigger aria-label="Filter status lead" className="w-full min-w-0 sm:w-52">
             <SelectValue placeholder="Semua status" />
           </SelectTrigger>
 
@@ -79,7 +79,7 @@ export function LeadFilters({
       </div>
 
       {hasFilter && (
-        <Button variant="ghost" size="sm" onClick={handleReset}>
+        <Button variant="outline" size="sm" onClick={handleReset}>
           <X className="mr-2 size-4" />
           Reset Filter
         </Button>

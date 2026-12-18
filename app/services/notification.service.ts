@@ -54,7 +54,7 @@ interface MarkAllReadResponse {
 }
 
 export const notificationService = {
-  getAll(params?: { page?: number; limit?: number; isRead?: boolean }) {
+  getAll(params?: { page?: number; limit?: number; isRead?: boolean }, signal?: AbortSignal) {
     const searchParams = new URLSearchParams();
 
     if (params?.page) {
@@ -73,6 +73,7 @@ export const notificationService = {
 
     return apiClient<NotificationListResponse>(
       `/notifications${query ? `?${query}` : ""}`,
+      signal ? {signal, cache:"no-store"} : undefined,
     );
   },
 

@@ -1,5 +1,9 @@
 "use client";
 
+import { portalStatusTone } from "../../components/portal-presentation";
+
+import { PortalState } from "../../components/portal-state";
+
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -35,6 +39,8 @@ export function ClientProjectDetailPage({
 }: ClientProjectDetailPageProps) {
   const [project, setProject] = useState<ClientProjectDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
 
   async function openDeliverableFile(id: string) {
     try {
@@ -50,13 +56,19 @@ export function ClientProjectDetailPage({
     }
   }
   const loadProject = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getProjectById(projectId);
 
+      if (request.current !== current) return;
+
       setProject(response.data);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil detail project.", {
         description:
           error instanceof Error
@@ -64,32 +76,25 @@ export function ClientProjectDetailPage({
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, [projectId]);
 
   useEffect(() => {
     void loadProject();
+    return () => { request.current++; };
   }, [loadProject]);
 
   if (isLoading) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Memuat detail project...
-      </div>
-    );
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="loading" title="Memuat detail project..." /></div>;
   }
 
-  if (!project) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Project tidak ditemukan.
-      </div>
-    );
+  if (loadError || !project) {
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="error" title="Detail project tidak dapat dimuat" onRetry={() => void loadProject()} /></div>;
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <Button variant="ghost" size="sm" asChild className="-ml-3">
         <Link href="/portal/projects">
           <ArrowLeft className="mr-2 size-4" />
@@ -100,7 +105,7 @@ export function ClientProjectDetailPage({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
               {project.name}
             </h1>
 
@@ -149,7 +154,7 @@ export function ClientProjectDetailPage({
         />
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Services</CardTitle>
           <CardDescription>
@@ -166,7 +171,7 @@ export function ClientProjectDetailPage({
             <div className="grid gap-4 md:grid-cols-2">
               {project.services.map((service) => (
                 <div key={service.id} className="rounded-xl border p-4">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-medium">
                         {service.masterService.name}
@@ -211,7 +216,7 @@ export function ClientProjectDetailPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Deliverables</CardTitle>
 
@@ -231,7 +236,7 @@ export function ClientProjectDetailPage({
                 <div
                   key={deliverable.id}
                   className="flex flex-col gap-4 rounded-xl border p-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <div className="rounded-lg bg-muted p-2">
                       <FileText className="size-5" />
                     </div>
@@ -295,7 +300,7 @@ interface InfoCardProps {
 
 function InfoCard({ title, value, description, icon: Icon }: InfoCardProps) {
   return (
-    <Card>
+    <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
 
@@ -303,9 +308,9 @@ function InfoCard({ title, value, description, icon: Icon }: InfoCardProps) {
       </CardHeader>
 
       <CardContent>
-        <div className="truncate text-lg font-semibold">{value}</div>
+        <div className="break-words text-lg font-semibold">{value}</div>
 
-        <p className="truncate text-xs text-muted-foreground">{description}</p>
+        <p className="break-words text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
   );
@@ -340,24 +345,7 @@ function DeliverableStatusBadge({ status }: { status: string }) {
 }
 
 function getStatusClass(status: string) {
-  if (status === "COMPLETED" || status === "APPROVED" || status === "ACTIVE") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  }
-
-  if (status === "CANCELLED" || status === "REJECTED") {
-    return "border-red-200 bg-red-50 text-red-700";
-  }
-
-  if (
-    status === "ON_HOLD" ||
-    status === "PAUSED" ||
-    status === "CLIENT_REVISION" ||
-    status === "REVISION_REQUIRED"
-  ) {
-    return "border-amber-200 bg-amber-50 text-amber-700";
-  }
-
-  return "border-blue-200 bg-blue-50 text-blue-700";
+  return portalStatusTone(status);
 }
 
 function formatStatus(value: string) {
