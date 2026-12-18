@@ -1,10 +1,14 @@
 "use client";
 
+import { useQuickCreateRequest } from "@/hooks/use-quick-create-request";
+import { FormDialogContent, FormDialogHeader, FormDialogBody, FormDialogFooter, FormReferenceStatus, FormLabel, FormFieldError } from "@/components/ui/form-dialog";
+import { fieldAccessibility, focusFirstInvalidField } from "@/lib/form-presentation";
+
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { Controller as CathaDateController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -20,10 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -79,11 +80,18 @@ interface CreateProjectModalProps {
 
 export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
   const [open, setOpen] = useState(false);
+  useQuickCreateRequest("project",setOpen);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [referenceError,setReferenceError]=useState(false);
+  const [referenceRevision,setReferenceRevision]=useState(0);
+  const submitLock = useRef(false);
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [projectManagers, setProjectManagers] = useState<UserOptionItem[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [isLoadingContracts, setIsLoadingContracts] = useState(false);
+  const [contractError,setContractError]=useState(false);
+  const [contractRevision,setContractRevision]=useState(0);
 
   const {
     control: cathaDateControl,
@@ -118,6 +126,9 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
 
   useEffect(() => {
     if (!open) return;
+    let active=true;
+    setReferenceError(false);
+    setClients([]);setProjectManagers([]);
 
     const loadInitialData = async () => {
       try {
@@ -135,9 +146,12 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
           }),
         ]);
 
+        if (!active) return;
         setClients(clientResponse.data);
         setProjectManagers(userResponse.data);
       } catch (error) {
+        if (!active) return;
+        setReferenceError(true);
         toast.error("Gagal mengambil data project.", {
           description:
             error instanceof Error
@@ -145,19 +159,25 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
               : "Terjadi kesalahan pada server.",
         });
       } finally {
-        setIsLoadingData(false);
+        if(active)setIsLoadingData(false);
       }
     };
 
     void loadInitialData();
-  }, [open]);
+    return ()=>{active=false;};
+  }, [open,referenceRevision]);
 
   useEffect(() => {
     if (!open || !clientId) {
       setContracts([]);
+      setIsLoadingContracts(false);
+      setContractError(false);
       return;
     }
 
+    let active=true;
+    setContracts([]);
+    setContractError(false);
     const selectedClientId = clientId;
 
     const loadContracts = async () => {
@@ -170,8 +190,10 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
           limit: 100,
         });
 
-        setContracts(response.data);
+        if(active)setContracts(response.data);
       } catch (error) {
+        if(!active)return;
+        setContractError(true);
         toast.error("Gagal mengambil contract client.", {
           description:
             error instanceof Error
@@ -179,13 +201,14 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
               : "Terjadi kesalahan pada server.",
         });
       } finally {
-        setIsLoadingContracts(false);
+        if(active)setIsLoadingContracts(false);
       }
     };
 
     setValue("contractId", "");
     void loadContracts();
-  }, [open, clientId, setValue]);
+    return ()=>{active=false;};
+  }, [open, clientId, setValue,contractRevision]);
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -197,6 +220,8 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
   };
 
   const onSubmit = async (values: FormValues) => {
+    if (submitLock.current || isLoadingData || referenceError) return;
+    submitLock.current=true;
     try {
       await projectService.create({
         name: values.name.trim(),
@@ -223,11 +248,13 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
             ? error.message
             : "Terjadi kesalahan pada server.",
       });
+    } finally {
+      submitLock.current=false;
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={value=>{if(!submitLock.current&&!isSubmitting) handleOpenChange(value);}}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="size-4" />
@@ -235,48 +262,44 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <FormDialogContent busy={isSubmitting} className="sm:max-w-2xl">
+        <FormDialogHeader>
           <DialogTitle>Tambah Project</DialogTitle>
 
           <DialogDescription>
             Buat project baru dan tentukan client, contract, serta project
             manager.
           </DialogDescription>
-        </DialogHeader>
+        </FormDialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <form ref={formRef} aria-busy={isSubmitting}
+          onSubmit={handleSubmit(onSubmit,()=>{window.requestAnimationFrame(()=>focusFirstInvalidField(formRef.current));})}
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <FormDialogBody>
+          <FormReferenceStatus loading={isLoadingData} error={referenceError} onRetry={()=>setReferenceRevision(n=>n+1)}/>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="project-name">Nama Project</Label>
+              <FormLabel htmlFor="project-name" required>Nama Project</FormLabel>
 
               <Input
-                id="project-name"
+                id="project-name" {...fieldAccessibility("project-name",errors.name,true)}
                 placeholder="Google Ads Q4 Campaign"
                 {...register("name")}
               />
 
-              {errors.name && (
-                <p className="text-xs text-destructive">
-                  {errors.name.message}
-                </p>
-              )}
+              <FormFieldError id="project-name">{errors.name?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="project-type">Project Type</Label>
+              <FormLabel htmlFor="project-type" required>Project Type</FormLabel>
 
               <Input
-                id="project-type"
+                id="project-type" {...fieldAccessibility("project-type",errors.projectType,true)}
                 placeholder="Client Project"
                 {...register("projectType")}
               />
 
-              {errors.projectType && (
-                <p className="text-xs text-destructive">
-                  {errors.projectType.message}
-                </p>
-              )}
+              <FormFieldError id="project-type">{errors.projectType?.message}</FormFieldError>
             </div>
           </div>
 
@@ -293,7 +316,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Client</Label>
+              <FormLabel htmlFor="project-client" required>Client</FormLabel>
 
               <Select
                 value={clientId || undefined}
@@ -303,7 +326,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
                   })
                 }
                 disabled={isLoadingData}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0" id="project-client" {...fieldAccessibility("project-client",errors.clientId,true)}>
                   <SelectValue placeholder="Pilih client" />
                 </SelectTrigger>
 
@@ -316,15 +339,12 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
                 </SelectContent>
               </Select>
 
-              {errors.clientId && (
-                <p className="text-xs text-destructive">
-                  {errors.clientId.message}
-                </p>
-              )}
+              <FormFieldError id="project-client">{errors.clientId?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label>Contract</Label>
+              <Label htmlFor="project-contract">Contract</Label>
+              <FormReferenceStatus loading={isLoadingContracts} error={contractError} onRetry={()=>setContractRevision(n=>n+1)}/>
 
               <Select
                 value={contractId || "none"}
@@ -332,7 +352,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
                   setValue("contractId", value === "none" ? "" : value)
                 }
                 disabled={!clientId || isLoadingContracts}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0" id="project-contract">
                   <SelectValue
                     placeholder={
                       isLoadingContracts
@@ -384,7 +404,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
           )}
 
           <div className="space-y-2">
-            <Label>Project Manager</Label>
+            <FormLabel htmlFor="project-manager" required>Project Manager</FormLabel>
 
             <Select
               value={projectManagerId || undefined}
@@ -394,7 +414,7 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
                 })
               }
               disabled={isLoadingData}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0" id="project-manager" {...fieldAccessibility("project-manager",errors.projectManagerId,true)}>
                 <SelectValue placeholder="Pilih project manager" />
               </SelectTrigger>
 
@@ -413,48 +433,36 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
               </SelectContent>
             </Select>
 
-            {errors.projectManagerId && (
-              <p className="text-xs text-destructive">
-                {errors.projectManagerId.message}
-              </p>
-            )}
+            <FormFieldError id="project-manager">{errors.projectManagerId?.message}</FormFieldError>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="start-date">Start Date</Label>
+              <FormLabel htmlFor="start-date" required>Start Date</FormLabel>
 
-              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="start-date" name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
+              <CathaDateController control={cathaDateControl} name={"startDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="start-date" aria-required="true" aria-describedby={errors.startDate ? "start-date-error" : undefined} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
-              {errors.startDate && (
-                <p className="text-xs text-destructive">
-                  {errors.startDate.message}
-                </p>
-              )}
+              <FormFieldError id="start-date">{errors.startDate?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="target-end-date">Target End Date</Label>
+              <FormLabel htmlFor="target-end-date" required>Target End Date</FormLabel>
 
-              <CathaDateController control={cathaDateControl} name={"targetEndDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="target-end-date" name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
+              <CathaDateController control={cathaDateControl} name={"targetEndDate"} render={({field: dateField, fieldState: dateState}) => <AdminDatePicker kind="date" id="target-end-date" aria-required="true" aria-describedby={errors.targetEndDate ? "target-end-date-error" : undefined} name={dateField.name} value={dateField.value ?? ""} onValueChange={dateField.onChange} onBlur={dateField.onBlur} ref={dateField.ref} aria-invalid={dateState.invalid} />} />
 
-              {errors.targetEndDate && (
-                <p className="text-xs text-destructive">
-                  {errors.targetEndDate.message}
-                </p>
-              )}
+              <FormFieldError id="target-end-date">{errors.targetEndDate?.message}</FormFieldError>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label htmlFor="project-status">Status</Label>
 
             <Select
               value={status}
               onValueChange={(value) =>
                 setValue("status", value as ProjectStatus)
               }>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0" id="project-status">
                 <SelectValue />
               </SelectTrigger>
 
@@ -470,22 +478,23 @@ export function CreateProjectModal({ onSuccess }: CreateProjectModalProps) {
             </Select>
           </div>
 
-          <DialogFooter>
+          </FormDialogBody>
+          <FormDialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={isSubmitting}>
               Batal
             </Button>
 
-            <Button type="submit" disabled={isSubmitting || isLoadingData}>
+            <Button type="submit" disabled={isSubmitting || isLoadingData || referenceError}>
               {isSubmitting && <Loader2 className="size-4 animate-spin" />}
-              Simpan Project
+              {isSubmitting ? "Menyimpan..." : "Simpan Project"}
             </Button>
-          </DialogFooter>
+          </FormDialogFooter>
         </form>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

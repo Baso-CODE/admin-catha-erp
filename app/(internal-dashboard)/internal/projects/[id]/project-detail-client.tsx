@@ -55,7 +55,7 @@ export function ProjectDetailClient({ permissions }: ProjectDetailClientProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div role="status" aria-label="Memuat detail project" className="flex min-h-[300px] items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -72,24 +72,24 @@ export function ProjectDetailClient({ permissions }: ProjectDetailClientProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <ProjectHeader
         project={project}
         permissions={permissions}
         onRefresh={loadProject}
       />
 
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="h-auto w-full justify-start gap-6 rounded-none border-b bg-transparent p-0">
+      <Tabs defaultValue="overview" className="min-w-0 space-y-6">
+        <TabsList className="flex h-auto w-full min-w-0 flex-wrap justify-start gap-4 rounded-none border-b bg-transparent p-0">
           <TabsTrigger
             value="overview"
-            className="rounded-none border-b-2 border-transparent px-0 py-3 text-sm font-medium shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">
+            className="rounded-none border-b-2 border-transparent px-0 py-3 text-sm font-medium shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-brand-ink data-[state=active]:shadow-none">
             Overview
           </TabsTrigger>
 
           <TabsTrigger
             value="services"
-            className="rounded-none border-b-2 border-transparent px-0 py-3 text-sm font-medium shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">
+            className="rounded-none border-b-2 border-transparent px-0 py-3 text-sm font-medium shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-brand-ink data-[state=active]:shadow-none">
             Services
           </TabsTrigger>
         </TabsList>

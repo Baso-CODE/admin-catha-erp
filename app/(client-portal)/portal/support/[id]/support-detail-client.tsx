@@ -1,8 +1,12 @@
 "use client";
 
+import { portalStatusTone } from "../../components/portal-presentation";
+
+import { PortalState } from "../../components/portal-state";
+
 import { ArrowLeft, Loader2, MessageSquareText, Send } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -30,16 +34,24 @@ export function ClientSupportDetailPage({
   const [ticket, setTicket] = useState<ClientSupportTicketDetail | null>(null);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
   const [isSending, setIsSending] = useState(false);
 
   const loadTicket = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getSupportTicketById(ticketId);
 
+      if (request.current !== current) return;
+
       setTicket(response.data);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil detail support ticket.", {
         description:
           error instanceof Error
@@ -47,12 +59,13 @@ export function ClientSupportDetailPage({
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, [ticketId]);
 
   useEffect(() => {
     void loadTicket();
+    return () => { request.current++; };
   }, [loadTicket]);
 
   const canSendMessage = useMemo(() => {
@@ -90,23 +103,15 @@ export function ClientSupportDetailPage({
   };
 
   if (isLoading) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Memuat support ticket...
-      </div>
-    );
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="loading" title="Memuat detail tiket..." /></div>;
   }
 
-  if (!ticket) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Support ticket tidak ditemukan.
-      </div>
-    );
+  if (loadError || !ticket) {
+    return <div className="p-3 sm:p-5 lg:p-6"><PortalState kind="error" title="Detail tiket tidak dapat dimuat" onRetry={() => void loadTicket()} /></div>;
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <Button variant="ghost" size="sm" asChild className="-ml-3">
         <Link href="/portal/support">
           <ArrowLeft className="mr-2 size-4" />
@@ -117,7 +122,7 @@ export function ClientSupportDetailPage({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
               {ticket.subject}
             </h1>
 
@@ -139,21 +144,21 @@ export function ClientSupportDetailPage({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <Card>
+          <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle className="text-base">Deskripsi Ticket</CardTitle>
             </CardHeader>
 
             <CardContent>
-              <p className="whitespace-pre-wrap text-sm">
+              <p className="whitespace-pre-wrap break-words text-sm">
                 {ticket.description}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex flex-wrap items-center gap-2">
                 <MessageSquareText className="size-5" />
                 Conversation
               </CardTitle>
@@ -184,7 +189,7 @@ export function ClientSupportDetailPage({
                         </p>
                       </div>
 
-                      <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
+                      <p className="mt-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">
                         {item.message}
                       </p>
                     </div>
@@ -195,6 +200,7 @@ export function ClientSupportDetailPage({
               {canSendMessage ? (
                 <div className="space-y-3 border-t pt-4">
                   <Textarea
+                    aria-label="Pesan support"
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
                     placeholder="Tulis pesan..."
@@ -203,7 +209,7 @@ export function ClientSupportDetailPage({
                     disabled={isSending}
                   />
 
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xs text-muted-foreground">
                       {message.length}/10000
                     </p>
@@ -230,7 +236,7 @@ export function ClientSupportDetailPage({
         </div>
 
         <div className="space-y-4">
-          <Card>
+          <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle className="text-base">Informasi Ticket</CardTitle>
             </CardHeader>
@@ -246,7 +252,7 @@ export function ClientSupportDetailPage({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle className="text-base">Project</CardTitle>
             </CardHeader>
@@ -267,7 +273,7 @@ export function ClientSupportDetailPage({
                   </Button>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   Ticket ini tidak terhubung dengan project tertentu.
                 </p>
               )}
@@ -281,7 +287,7 @@ export function ClientSupportDetailPage({
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
       <span className="text-muted-foreground">{label}</span>
 
       <span className="text-right font-medium">{value}</span>
@@ -290,12 +296,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const className =
-    status === "RESOLVED" || status === "CLOSED"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : status === "WAITING_CLIENT"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
-        : "border-blue-200 bg-blue-50 text-blue-700";
+  const className = portalStatusTone(status);
 
   return (
     <Badge variant="outline" className={className}>
@@ -305,12 +306,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function PriorityBadge({ priority }: { priority: string }) {
-  const className =
-    priority === "URGENT"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : priority === "HIGH"
-        ? "border-orange-200 bg-orange-50 text-orange-700"
-        : "border-border";
+  const className = portalStatusTone(priority);
 
   return (
     <Badge variant="outline" className={className}>

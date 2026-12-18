@@ -53,15 +53,15 @@ function TaskRow({ task, todayStart, permissions }: TaskRowProps) {
       trigger={
         <button
           type="button"
-          className="flex w-full min-w-0 items-start gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full min-w-0 flex-wrap items-start gap-2 rounded-md px-2 py-3 sm:flex-nowrap sm:gap-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Buka detail task ${task.title}`}>
           <div
             aria-hidden="true"
             className="mt-1 size-3.5 shrink-0 rounded-full border-2 border-muted-foreground/50"
           />
 
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="truncate text-sm font-medium">{task.title}</p>
+          <div className="min-w-0 flex-1 basis-48 space-y-1">
+            <p className="break-words text-sm font-medium">{task.title}</p>
 
             <p className="truncate text-xs text-muted-foreground">
               {task.project.name}
@@ -73,18 +73,13 @@ function TaskRow({ task, todayStart, permissions }: TaskRowProps) {
               </span>
 
               <Badge
-                variant="outline"
-                className={
-                  task.priority === "HIGH"
-                    ? "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400"
-                    : ""
-                }>
+                variant={task.priority === "HIGH" ? "status-danger" : task.priority === "MEDIUM" ? "status-warning" : "status-neutral"}>
                 {task.priority}
               </Badge>
             </div>
           </div>
 
-          <div className="shrink-0 text-right">
+          <div className="w-full shrink-0 pl-6 text-left sm:w-auto sm:pl-0 sm:text-right">
             <p
               className={`text-xs ${
                 isOverdue
@@ -140,7 +135,7 @@ export function OverviewTaskWorkspace({
         return (
           <Card key={section.title} className="min-w-0 shadow-none">
             <CardHeader>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle className="flex items-center gap-2">
                   <Icon
                     className="size-4 text-muted-foreground"
@@ -161,9 +156,9 @@ export function OverviewTaskWorkspace({
               <CardDescription>{section.description}</CardDescription>
             </CardHeader>
 
-            <CardContent>
+            <CardContent aria-busy={loading}>
               {loading ? (
-                <div className="space-y-3">
+                <div role="status" aria-label={`Memuat ${section.title}`} className="space-y-3">
                   {[1, 2, 3].map((item) => (
                     <div
                       key={item}
@@ -172,7 +167,7 @@ export function OverviewTaskWorkspace({
                   ))}
                 </div>
               ) : !data ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">
+                <p role="alert" className="py-6 text-center text-sm text-destructive">
                   Gagal memuat data task.
                 </p>
               ) : section.tasks.length === 0 ? (

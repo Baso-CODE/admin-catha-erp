@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Payment } from "@/app/services/payment.service";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { Button } from "@/components/ui/button";
+import { DataTableViewport } from "@/components/ui/data-table-viewport";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,19 +51,19 @@ function formatPaymentMethod(value: string) {
 
 export function PaymentTable({ payments, permissions }: PaymentTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+    <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+      <DataTableViewport label="Daftar payment" stickyHeader scrollControls>
+        <table className="w-full min-w-[800px] text-sm">
           <thead className="border-b bg-muted/40">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">Payment</th>
-              <th className="px-4 py-3 text-left font-medium">Invoice</th>
-              <th className="px-4 py-3 text-left font-medium">Client</th>
-              <th className="px-4 py-3 text-left font-medium">Tanggal</th>
-              <th className="px-4 py-3 text-left font-medium">Method</th>
-              <th className="px-4 py-3 text-right font-medium">Amount</th>
-              <th className="px-4 py-3 text-left font-medium">Status</th>
-              <th className="w-16 px-4 py-3 text-right font-medium">Action</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Payment</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Invoice</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Client</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Tanggal</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Method</th>
+              <th scope="col" className="px-4 py-3 text-right font-medium tabular-nums">Amount</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium">Status</th>
+              <th scope="col" className="w-16 px-4 py-3 text-right font-medium">Action</th>
             </tr>
           </thead>
 
@@ -105,7 +106,7 @@ export function PaymentTable({ payments, permissions }: PaymentTableProps) {
                   {formatPaymentMethod(payment.paymentMethod)}
                 </td>
 
-                <td className="px-4 py-3 text-right font-medium">
+                <td className="px-4 py-3 text-right font-medium tabular-nums">
                   {formatCurrency(
                     payment.amountPaid,
                     payment.invoice?.currency ?? "IDR",
@@ -180,7 +181,7 @@ export function PaymentTable({ payments, permissions }: PaymentTableProps) {
             ))}
           </tbody>
         </table>
-      </div>
+      </DataTableViewport>
     </div>
   );
 }

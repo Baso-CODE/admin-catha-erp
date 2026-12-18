@@ -1,7 +1,11 @@
 "use client";
 
+import { portalStatusTone } from "../components/portal-presentation";
+
+import { PortalState } from "../components/portal-state";
+
 import { CheckCircle2, FileText, RefreshCcw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -23,16 +27,24 @@ import { ClientProofDownload } from "./components/client-proof-download";
 export function ClientApprovalsPage() {
   const [items, setItems] = useState<ClientApprovalItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
   const [actionId, setActionId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getApprovals();
 
+      if (request.current !== current) return;
+
       setItems(response.data);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil approval.", {
         description:
           error instanceof Error
@@ -40,12 +52,13 @@ export function ClientApprovalsPage() {
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadData();
+    return () => { request.current++; };
   }, [loadData]);
 
   const handleApprove = async (approval: ClientApprovalItem) => {
@@ -70,28 +83,24 @@ export function ClientApprovalsPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
           Deliverable Approval
         </h1>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           Review deliverable, setujui hasil pekerjaan, atau kirim permintaan
           revisi.
         </p>
       </div>
 
-      {isLoading ? (
-        <div className="py-10 text-center text-sm text-muted-foreground">
-          Memuat approval...
-        </div>
+      {loadError && !isLoading ? (
+        <PortalState kind="error" title="Approval tidak dapat dimuat" onRetry={() => void loadData()} />
+      ) : isLoading ? (
+        <PortalState kind="loading" title="Memuat approval..." />
       ) : items.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Belum ada approval request.
-          </CardContent>
-        </Card>
+        <PortalState kind="empty" title="Belum ada approval request" />
       ) : (
         <div className="space-y-4">
           {items.map((item) => {
@@ -127,7 +136,7 @@ export function ClientApprovalsPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="break-words text-sm text-muted-foreground">
                     {item.deliverable.description ||
                       "Tidak ada deskripsi deliverable."}
                   </p>
@@ -198,12 +207,7 @@ export function ClientApprovalsPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const className =
-    status === "APPROVED"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : status === "REVISION_REQUIRED" || status === "REJECTED"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
-        : "border-blue-200 bg-blue-50 text-blue-700";
+  const className = portalStatusTone(status);
 
   return (
     <Badge variant="outline" className={className}>

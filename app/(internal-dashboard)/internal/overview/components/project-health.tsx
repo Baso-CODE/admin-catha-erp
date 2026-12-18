@@ -28,12 +28,12 @@ export function ProjectHealth({ data, loading }: ProjectHealthProps) {
     {
       label: "Overdue",
       value: data?.summary.overdueCount,
-      className: "text-destructive",
+      className: data?.summary.overdueCount ? "text-status-danger-foreground" : "text-foreground",
     },
     {
       label: "Due in 7 Days",
       value: data?.summary.upcomingCount,
-      className: "text-amber-600 dark:text-amber-400",
+      className: data?.summary.upcomingCount ? "text-status-warning-foreground" : "text-foreground",
     },
     {
       label: "On Hold",
@@ -45,7 +45,7 @@ export function ProjectHealth({ data, loading }: ProjectHealthProps) {
   return (
     <Card className="min-w-0 shadow-none">
       <CardHeader>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
             <FolderKanban
               className="size-4 text-muted-foreground"
@@ -67,22 +67,22 @@ export function ProjectHealth({ data, loading }: ProjectHealthProps) {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5" aria-busy={loading}>
         {loading ? (
-          <div className="h-44 animate-pulse rounded-lg bg-muted" />
+          <div role="status" aria-label="Memuat project health" className="h-44 animate-pulse rounded-lg bg-muted" />
         ) : !data ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p role="alert" className="py-8 text-center text-sm text-destructive">
             Gagal memuat Project Health.
           </p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {stats.map((stat) => (
-                <div key={stat.label} className="rounded-lg border p-4">
+                <div key={stat.label} className="min-w-0 rounded-lg border bg-muted/25 p-3">
                   <p className="text-xs text-muted-foreground">{stat.label}</p>
 
                   <p
-                    className={`mt-2 text-2xl font-semibold tabular-nums ${stat.className}`}>
+                    className={`mt-2 break-words text-2xl font-semibold tabular-nums ${stat.className}`}>
                     {stat.value ?? "—"}
                   </p>
                 </div>
@@ -111,9 +111,9 @@ export function ProjectHealth({ data, loading }: ProjectHealthProps) {
                         key={project.id}
                         className="flex flex-wrap items-center gap-3 py-3">
                         <div className="min-w-0 flex-1 space-y-1">
-                          <p className="truncate text-sm font-medium">
+                          <Link href={`/internal/projects/${encodeURIComponent(project.id)}`} prefetch={false} className="block break-words rounded-sm text-sm font-medium hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                             {project.name}
-                          </p>
+                          </Link>
 
                           <p className="truncate text-xs text-muted-foreground">
                             {project.client.companyName}
@@ -135,12 +135,7 @@ export function ProjectHealth({ data, loading }: ProjectHealthProps) {
                         </span>
 
                         <Badge
-                          variant="outline"
-                          className={
-                            isOverdue
-                              ? "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400"
-                              : "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                          }>
+                          variant={isOverdue ? "status-danger" : "status-warning"}>
                           {isOverdue ? "Overdue" : "Due Soon"}
                         </Badge>
                       </div>

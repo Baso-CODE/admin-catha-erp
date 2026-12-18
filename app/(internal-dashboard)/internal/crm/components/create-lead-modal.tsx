@@ -1,8 +1,12 @@
 "use client";
 
+import { useQuickCreateRequest } from "@/hooks/use-quick-create-request";
+import { FormDialogContent, FormDialogHeader, FormDialogBody, FormDialogFooter, FormReferenceStatus, FormLabel, FormFieldError } from "@/components/ui/form-dialog";
+import { fieldAccessibility, focusFirstInvalidField } from "@/lib/form-presentation";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -17,10 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -43,6 +44,11 @@ interface CreateLeadModalProps {
 
 export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
   const [open, setOpen] = useState(false);
+  useQuickCreateRequest("lead",setOpen);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [referenceError,setReferenceError]=useState(false);
+  const [referenceRevision,setReferenceRevision]=useState(0);
+  const submitLock = useRef(false);
   const [loading, setLoading] = useState(false);
   const [loadingSales, setLoadingSales] = useState(false);
   const [salesUsers, setSalesUsers] = useState<UserOptionItem[]>([]);
@@ -81,6 +87,9 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
 
   useEffect(() => {
     if (!open) return;
+    let active=true;
+    setReferenceError(false);
+    setSalesUsers([]);
 
     const loadSalesUsers = async () => {
       try {
@@ -91,10 +100,13 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
           limit: 100,
         });
 
-        if (!response.success) return;
+        if (!active) return;
+        if (!response.success) throw new Error("Gagal memuat pilihan Sales.");
 
         setSalesUsers(response.data);
       } catch (error) {
+        if (!active) return;
+        setReferenceError(true);
         toast.error("Gagal memuat Sales", {
           description:
             error instanceof Error
@@ -102,12 +114,13 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
               : "Terjadi kesalahan pada server.",
         });
       } finally {
-        setLoadingSales(false);
+        if(active)setLoadingSales(false);
       }
     };
 
     void loadSalesUsers();
-  }, [open]);
+    return ()=>{active=false;};
+  }, [open,referenceRevision]);
 
   const handleOpenChange = (value: boolean) => {
     setOpen(value);
@@ -118,6 +131,8 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
   };
 
   const onSubmit = async (values: CreateLeadFormValues) => {
+    if (submitLock.current || loadingSales || referenceError) return;
+    submitLock.current=true;
     try {
       setLoading(true);
 
@@ -153,12 +168,13 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
             : "Terjadi kesalahan pada server.",
       });
     } finally {
+      submitLock.current=false;
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={value=>{if(!submitLock.current&&!loading) handleOpenChange(value);}}>
       <DialogTrigger asChild>
         <Button className="gap-2">
           <Plus className="size-4" />
@@ -166,100 +182,86 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <FormDialogContent busy={loading} className="sm:max-w-2xl">
+        <FormDialogHeader>
           <DialogTitle>Tambah Lead Baru</DialogTitle>
           <DialogDescription>
             Masukkan informasi calon client dan tentukan Sales yang bertanggung
             jawab.
           </DialogDescription>
-        </DialogHeader>
+        </FormDialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-2">
+        <form ref={formRef} aria-busy={loading}
+          onSubmit={handleSubmit(onSubmit,()=>{window.requestAnimationFrame(()=>focusFirstInvalidField(formRef.current));})}
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <FormDialogBody>
+          <FormReferenceStatus loading={loadingSales} error={referenceError} onRetry={()=>setReferenceRevision(n=>n+1)}/>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="company">Nama Perusahaan</Label>
+              <FormLabel htmlFor="company" required>Nama Perusahaan</FormLabel>
 
               <Input
-                id="company"
+                id="company" {...fieldAccessibility("company",errors.company,true)}
                 placeholder="PT Catha Indonesia"
                 disabled={loading}
                 {...register("company")}
               />
 
-              {errors.company && (
-                <p className="text-xs text-destructive">
-                  {errors.company.message}
-                </p>
-              )}
+              <FormFieldError id="company">{errors.company?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pic">PIC / Contact Person</Label>
+              <FormLabel htmlFor="pic" required>PIC / Contact Person</FormLabel>
 
               <Input
-                id="pic"
+                id="pic" {...fieldAccessibility("pic",errors.pic,true)}
                 placeholder="Budi Santoso"
                 disabled={loading}
                 {...register("pic")}
               />
 
-              {errors.pic && (
-                <p className="text-xs text-destructive">{errors.pic.message}</p>
-              )}
+              <FormFieldError id="pic">{errors.pic?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">Nomor Telepon</Label>
+              <FormLabel htmlFor="phone" required>Nomor Telepon</FormLabel>
 
               <Input
-                id="phone"
+                id="phone" {...fieldAccessibility("phone",errors.phone,true)}
                 type="tel"
                 placeholder="081234567890"
                 disabled={loading}
                 {...register("phone")}
               />
 
-              {errors.phone && (
-                <p className="text-xs text-destructive">
-                  {errors.phone.message}
-                </p>
-              )}
+              <FormFieldError id="phone">{errors.phone?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
 
               <Input
-                id="email"
+                id="email" {...fieldAccessibility("email",errors.email,false)}
                 type="email"
                 placeholder="client@company.com"
                 disabled={loading}
                 {...register("email")}
               />
 
-              {errors.email && (
-                <p className="text-xs text-destructive">
-                  {errors.email.message}
-                </p>
-              )}
+              <FormFieldError id="email">{errors.email?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="industry">Industry</Label>
 
               <Input
-                id="industry"
+                id="industry" {...fieldAccessibility("industry",errors.industry,false)}
                 placeholder="Education"
                 disabled={loading}
                 {...register("industry")}
               />
 
-              {errors.industry && (
-                <p className="text-xs text-destructive">
-                  {errors.industry.message}
-                </p>
-              )}
+              <FormFieldError id="industry">{errors.industry?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
@@ -272,7 +274,7 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
                     shouldValidate: true,
                   })
                 }>
-                <SelectTrigger id="source" className="w-full">
+                <SelectTrigger id="source" {...fieldAccessibility("source",errors.source,false)} className="w-full">
                   <SelectValue placeholder="Pilih sumber lead" />
                 </SelectTrigger>
 
@@ -288,18 +290,14 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
                 </SelectContent>
               </Select>
 
-              {errors.source && (
-                <p className="text-xs text-destructive">
-                  {errors.source.message}
-                </p>
-              )}
+              <FormFieldError id="source">{errors.source?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="estimatedValue">Estimated Value</Label>
 
               <Input
-                id="estimatedValue"
+                id="estimatedValue" {...fieldAccessibility("estimatedValue",errors.estimatedValue,false)}
                 type="number"
                 min={0}
                 step={1000}
@@ -311,15 +309,11 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
                 })}
               />
 
-              {errors.estimatedValue && (
-                <p className="text-xs text-destructive">
-                  {errors.estimatedValue.message}
-                </p>
-              )}
+              <FormFieldError id="estimatedValue">{errors.estimatedValue?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="assigneeId">Sales Assignee</Label>
+              <FormLabel htmlFor="assigneeId" required>Sales Assignee</FormLabel>
 
               <Select
                 value={selectedAssigneeId}
@@ -329,7 +323,7 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
                     shouldValidate: true,
                   })
                 }>
-                <SelectTrigger id="assigneeId" className="w-full">
+                <SelectTrigger id="assigneeId" {...fieldAccessibility("assigneeId",errors.assigneeId,true)} className="w-full">
                   <SelectValue
                     placeholder={
                       loadingSales ? "Memuat Sales..." : "Pilih Sales"
@@ -352,33 +346,26 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
                 </SelectContent>
               </Select>
 
-              {errors.assigneeId && (
-                <p className="text-xs text-destructive">
-                  {errors.assigneeId.message}
-                </p>
-              )}
+              <FormFieldError id="assigneeId">{errors.assigneeId?.message}</FormFieldError>
             </div>
 
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="address">Alamat</Label>
 
               <Textarea
-                id="address"
+                id="address" {...fieldAccessibility("address",errors.address,false)}
                 rows={3}
                 placeholder="Alamat perusahaan..."
                 disabled={loading}
                 {...register("address")}
               />
 
-              {errors.address && (
-                <p className="text-xs text-destructive">
-                  {errors.address.message}
-                </p>
-              )}
+              <FormFieldError id="address">{errors.address?.message}</FormFieldError>
             </div>
           </div>
 
-          <DialogFooter className="pt-4">
+          </FormDialogBody>
+          <FormDialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -387,13 +374,13 @@ export function CreateLeadModal({ onSuccess }: CreateLeadModalProps) {
               Batal
             </Button>
 
-            <Button type="submit" disabled={loading || loadingSales}>
+            <Button type="submit" disabled={loading || loadingSales || referenceError}>
               {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Simpan Lead
+              {loading ? "Menyimpan..." : "Simpan Lead"}
             </Button>
-          </DialogFooter>
+          </FormDialogFooter>
         </form>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

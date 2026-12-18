@@ -3,7 +3,7 @@
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ClientItem, clientService } from "@/app/services/client.service";
@@ -68,6 +68,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
 
   const [loadingReferences, setLoadingReferences] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   const [form, setForm] = useState<FormState>({
     clientId: invoice?.clientId ?? "",
@@ -265,7 +266,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
   };
 
   const handleSubmit = async () => {
-    if (!validate()) return;
+    if (submitLock.current || !validate()) return;
 
     const payload: CreateInvoicePayload = {
       clientId: form.clientId,
@@ -285,6 +286,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
     };
 
     try {
+      submitLock.current=true;
       setSubmitting(true);
 
       const response = isEdit
@@ -311,20 +313,21 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
         },
       );
     } finally {
+      submitLock.current=false;
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6" aria-busy={submitting}>
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
-          <div className="rounded-xl border p-5">
+          <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
             <h2 className="mb-4 font-semibold">Informasi Invoice</h2>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2 md:col-span-2">
-                <Label>Client</Label>
+              <div className="min-w-0 space-y-2 md:col-span-2">
+                <Label htmlFor="invoice-client">Client <span className="text-destructive" aria-hidden="true">*</span></Label>
 
                 <Select
                   value={form.clientId}
@@ -337,7 +340,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       projectId: "",
                     }))
                   }>
-                  <SelectTrigger className="w-full min-w-0 max-w-full overflow-hidden [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate">
+                  <SelectTrigger id="invoice-client" aria-required="true" className="w-full min-w-0 max-w-full overflow-hidden [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate">
                     <SelectValue placeholder="Pilih client" />
                   </SelectTrigger>
 
@@ -351,8 +354,8 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label>Contract</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-contract">Contract</Label>
 
                 <Select
                   value={form.contractId || "NONE"}
@@ -363,7 +366,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       contractId: value === "NONE" ? "" : value,
                     }))
                   }>
-                  <SelectTrigger className="w-full min-w-0 max-w-full overflow-hidden [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate">
+                  <SelectTrigger id="invoice-contract" className="w-full min-w-0 max-w-full overflow-hidden [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate">
                     <SelectValue placeholder="Pilih contract" />
                   </SelectTrigger>
 
@@ -379,8 +382,8 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label>Project</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-project">Project</Label>
 
                 <Select
                   value={form.projectId || "NONE"}
@@ -420,26 +423,26 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label>Tanggal Invoice</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-date">Tanggal Invoice <span className="text-destructive" aria-hidden="true">*</span></Label>
 
-                <AdminDatePicker kind="date"  value={form.invoiceDate} onValueChange={cathaDateValue => setForm((prev) => ({
+                <AdminDatePicker id="invoice-date" aria-required="true" kind="date"  value={form.invoiceDate} onValueChange={cathaDateValue => setForm((prev) => ({
                       ...prev,
                       invoiceDate: cathaDateValue,
                     }))} />
               </div>
 
-              <div className="space-y-2">
-                <Label>Due Date</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-due-date">Due Date <span className="text-destructive" aria-hidden="true">*</span></Label>
 
-                <AdminDatePicker kind="date"  value={form.dueDate} onValueChange={cathaDateValue => setForm((prev) => ({
+                <AdminDatePicker id="invoice-due-date" aria-required="true" kind="date"  value={form.dueDate} onValueChange={cathaDateValue => setForm((prev) => ({
                       ...prev,
                       dueDate: cathaDateValue,
                     }))} />
               </div>
 
-              <div className="space-y-2">
-                <Label>Currency</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-currency">Currency</Label>
 
                 <Select
                   value={form.currency}
@@ -449,7 +452,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       currency: value,
                     }))
                   }>
-                  <SelectTrigger>
+                  <SelectTrigger id="invoice-currency" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
 
@@ -461,10 +464,10 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 </Select>
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label>Catatan</Label>
+              <div className="min-w-0 space-y-2 md:col-span-2">
+                <Label htmlFor="invoice-notes">Catatan</Label>
 
-                <Textarea
+                <Textarea id="invoice-notes"
                   rows={4}
                   placeholder="Catatan invoice..."
                   value={form.notes}
@@ -479,8 +482,8 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
             </div>
           </div>
 
-          <div className="rounded-xl border p-5">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-semibold">Item Invoice</h2>
 
@@ -508,10 +511,10 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                   <div
                     key={index}
                     className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border p-4 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(60px,0.4fr)_minmax(100px,0.8fr)_minmax(100px,0.8fr)_auto]">
-                    <div className="space-y-2">
-                      <Label>Deskripsi</Label>
+                    <div className="min-w-0 space-y-2">
+                      <Label htmlFor={`invoice-description-${index}`}>Deskripsi <span className="text-destructive" aria-hidden="true">*</span></Label>
 
-                      <Input
+                      <Input id={`invoice-description-${index}`} aria-required="true"
                         value={item.description}
                         placeholder="Contoh: Google Ads Management"
                         onChange={(event) =>
@@ -520,7 +523,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                       <Label htmlFor={`invoice-qty-${index}`}>Qty</Label>
 
                       <Input
@@ -535,7 +538,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                       <Label htmlFor={`invoice-unit-price-${index}`}>
                         Unit Price
                       </Label>
@@ -552,12 +555,12 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Total</Label>
+                    <div className="min-w-0 space-y-2">
+                      <p className="text-sm font-medium" id={`invoice-line-total-label-${index}`}>Total</p>
 
-                      <div className="flex h-9 items-center rounded-md border bg-muted/30 px-3 text-sm font-medium">
+                      <output aria-labelledby={`invoice-line-total-label-${index}`} className="flex min-h-9 min-w-0 items-center break-all rounded-md border bg-muted/30 px-3 text-sm font-medium">
                         {formatCurrency(lineTotal)}
-                      </div>
+                      </output>
                     </div>
 
                     <div className="flex items-end">
@@ -579,7 +582,7 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <div className="sticky top-6 rounded-xl border p-5">
+          <div className="min-w-0 xl:sticky xl:top-6 rounded-xl border bg-card p-4 sm:p-5">
             <h2 className="mb-4 font-semibold">Ringkasan Invoice</h2>
 
             <div className="min-w-0 space-y-4">
@@ -589,10 +592,10 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 <span>{formatCurrency(subtotal)}</span>
               </div>
 
-              <div className="space-y-2">
-                <Label>Discount</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-discount">Discount</Label>
 
-                <Input
+                <Input id="invoice-discount"
                   type="number"
                   min="0"
                   step="0.01"
@@ -606,10 +609,10 @@ export function InvoiceForm({ invoice }: InvoiceFormProps) {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Tax</Label>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="invoice-tax">Tax</Label>
 
-                <Input
+                <Input id="invoice-tax"
                   type="number"
                   min="0"
                   step="0.01"

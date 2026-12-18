@@ -2,18 +2,29 @@
 
 import { cn } from "cn";
 import * as React from "react";
+import { DataTableViewport } from "./data-table-viewport";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+type TableProps = React.ComponentProps<"table"> & {
+  containerProps?: React.ComponentPropsWithoutRef<"div">;
+  scrollLabel?: string;
+  stickyHeader?: boolean;
+  scrollControls?: boolean;
+};
+
+function Table({ className, containerProps, scrollLabel, stickyHeader, scrollControls, ...props }: TableProps) {
   return (
-    <div
+    <DataTableViewport
+      {...containerProps}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto">
+      label={scrollLabel}
+      stickyHeader={stickyHeader}
+      scrollControls={scrollControls}>
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </DataTableViewport>
   );
 }
 
@@ -66,6 +77,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
+      scope="col"
       data-slot="table-head"
       className={cn(
         "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground has-[[role=checkbox]]:pr-0",

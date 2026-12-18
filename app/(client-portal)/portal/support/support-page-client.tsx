@@ -1,8 +1,12 @@
 "use client";
 
+import { portalStatusTone } from "../components/portal-presentation";
+
+import { PortalState } from "../components/portal-state";
+
 import { ChevronLeft, ChevronRight, Eye, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -53,6 +57,8 @@ export function ClientSupportPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -64,8 +70,10 @@ export function ClientSupportPage() {
   }, [search]);
 
   const loadTickets = useCallback(async () => {
+    const current = ++request.current;
     try {
       setIsLoading(true);
+      setLoadError(false);
 
       const response = await clientPortalService.getSupportTickets({
         search: debouncedSearch || undefined,
@@ -74,10 +82,14 @@ export function ClientSupportPage() {
         limit: 10,
       });
 
+      if (request.current !== current) return;
+
       setTickets(response.data);
       setTotal(response.meta.total);
       setTotalPages(response.meta.totalPages);
     } catch (error) {
+      if (request.current !== current) return;
+      setLoadError(true);
       toast.error("Gagal mengambil support ticket.", {
         description:
           error instanceof Error
@@ -85,21 +97,22 @@ export function ClientSupportPage() {
             : "Terjadi kesalahan pada server.",
       });
     } finally {
-      setIsLoading(false);
+      if (request.current === current) setIsLoading(false);
     }
   }, [debouncedSearch, status, page]);
 
   useEffect(() => {
     void loadTickets();
+    return () => { request.current++; };
   }, [loadTickets]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Support</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">Support</h1>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             Buat dan pantau ticket support untuk project Anda.
           </p>
         </div>
@@ -115,11 +128,11 @@ export function ClientSupportPage() {
         />
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Support Tickets</CardTitle>
 
-          <CardDescription>Total {total} ticket.</CardDescription>
+          <CardDescription>{loadError || isLoading ? "—" : total} total ticket.</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -128,6 +141,7 @@ export function ClientSupportPage() {
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <Input
+                aria-label="Cari tiket support"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Cari nomor atau subject..."
@@ -141,7 +155,7 @@ export function ClientSupportPage() {
                 setStatus(value);
                 setPage(1);
               }}>
-              <SelectTrigger className="w-full sm:w-56">
+              <SelectTrigger aria-label="Filter status" className="w-full sm:w-56">
                 <SelectValue />
               </SelectTrigger>
 
@@ -157,8 +171,11 @@ export function ClientSupportPage() {
             </Select>
           </div>
 
-          <div className="rounded-lg border">
-            <Table>
+          {isLoading ? <PortalState kind="loading" title="Memuat data..." /> : loadError ? (
+            <PortalState kind="error" title="Tiket tidak dapat dimuat" onRetry={() => void loadTickets()} />
+          ) : tickets.length === 0 ? <PortalState kind="empty" title="Belum ada support ticket" /> : (
+          <div className="min-w-0 rounded-lg border">
+            <Table scrollLabel="Daftar tiket support" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Ticket</TableHead>
@@ -172,24 +189,7 @@ export function ClientSupportPage() {
               </TableHeader>
 
               <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-28 text-center text-muted-foreground">
-                      Memuat ticket...
-                    </TableCell>
-                  </TableRow>
-                ) : tickets.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-28 text-center text-muted-foreground">
-                      Belum ada support ticket.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  tickets.map((ticket) => (
+                {tickets.map((ticket) => (
                     <TableRow key={ticket.id}>
                       <TableCell>
                         <div className="font-medium">{ticket.subject}</div>
@@ -217,28 +217,28 @@ export function ClientSupportPage() {
 
                       <TableCell className="text-right">
                         <Button size="icon" variant="ghost" asChild>
-                          <Link href={`/portal/support/${ticket.id}`}>
-                            <Eye className="size-4" />
+                          <Link href={`/portal/support/${ticket.id}`} aria-label={`Lihat tiket ${ticket.ticketNo}`}>
+                            <Eye aria-hidden="true" className="size-4" />
                           </Link>
                         </Button>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
+                  ))}
               </TableBody>
             </Table>
           </div>
+          )}
 
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Halaman {totalPages === 0 ? 0 : page} dari {totalPages}
+          <div className="flex flex-wrap items-center justify-between">
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `Halaman ${totalPages === 0 ? 0 : page} dari ${totalPages}`}
             </p>
 
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page <= 1 || isLoading}
+                disabled={page <= 1 || isLoading || loadError}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}>
                 <ChevronLeft className="size-4" />
                 Sebelumnya
@@ -247,7 +247,7 @@ export function ClientSupportPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={page >= totalPages || totalPages === 0 || isLoading}
+                disabled={page >= totalPages || totalPages === 0 || isLoading || loadError}
                 onClick={() => setPage((current) => current + 1)}>
                 Selanjutnya
                 <ChevronRight className="size-4" />
@@ -261,12 +261,7 @@ export function ClientSupportPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const className =
-    status === "RESOLVED" || status === "CLOSED"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : status === "WAITING_CLIENT"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
-        : "border-blue-200 bg-blue-50 text-blue-700";
+  const className = portalStatusTone(status);
 
   return (
     <Badge variant="outline" className={className}>
@@ -276,12 +271,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function PriorityBadge({ priority }: { priority: string }) {
-  const className =
-    priority === "URGENT"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : priority === "HIGH"
-        ? "border-orange-200 bg-orange-50 text-orange-700"
-        : "border-border";
+  const className = portalStatusTone(priority);
 
   return (
     <Badge variant="outline" className={className}>

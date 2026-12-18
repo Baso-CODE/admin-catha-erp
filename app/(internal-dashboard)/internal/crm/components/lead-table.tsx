@@ -83,9 +83,9 @@ export function LeadTable({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table>
+    <div className="min-w-0 space-y-4">
+      <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+        <Table scrollLabel="Daftar lead" stickyHeader scrollControls>
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead>Kode</TableHead>
@@ -121,7 +121,7 @@ export function LeadTable({
                   <TableCell>
                     <Link
                       href={`/internal/crm/${lead.id}`}
-                      className="font-medium text-primary hover:underline">
+                      className="font-medium text-brand-ink hover:underline">
                       {lead.leadCode}
                     </Link>
                   </TableCell>
@@ -157,7 +157,7 @@ export function LeadTable({
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8">
+                        <Button variant="ghost" size="icon" className="size-8" aria-label={`Aksi lead ${lead.leadCode}`}>
                           <MoreHorizontal className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -202,7 +202,7 @@ export function LeadTable({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">Total {meta.total} lead</p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"

@@ -18,13 +18,30 @@ const statusLabel: Record<ProjectStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
-export function ProjectStatusBadge({ status }: ProjectStatusBadgeProps) {
-  const variant =
-    status === "COMPLETED" || status === "APPROVED"
-      ? "default"
-      : status === "CANCELLED"
-        ? "destructive"
-        : "secondary";
+type ProjectStatusTone =
+  | "status-neutral"
+  | "status-info"
+  | "status-success"
+  | "status-warning"
+  | "status-danger";
 
-  return <Badge variant={variant}>{statusLabel[status]}</Badge>;
+const statusTone: Record<ProjectStatus, ProjectStatusTone> = {
+  DRAFT: "status-neutral",
+  PLANNING: "status-info",
+  IN_PROGRESS: "status-info",
+  INTERNAL_REVIEW: "status-warning",
+  PENDING_CLIENT_APPROVAL: "status-warning",
+  CLIENT_REVISION: "status-warning",
+  APPROVED: "status-success",
+  COMPLETED: "status-success",
+  ON_HOLD: "status-neutral",
+  CANCELLED: "status-danger",
+};
+
+export function ProjectStatusBadge({ status }: ProjectStatusBadgeProps) {
+  return (
+    <Badge variant={statusTone[status]} className="h-auto min-h-5 max-w-full whitespace-normal wrap-anywhere">
+      {statusLabel[status]}
+    </Badge>
+  );
 }

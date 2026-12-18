@@ -1,5 +1,8 @@
 "use client";
 
+import { portalStatusTone } from "../components/portal-presentation";
+import { PortalState } from "../components/portal-state";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -86,14 +89,7 @@ function StatusBadge({
   }[status];
 
   return (
-    <Badge
-      variant={
-        status === "OVERDUE"
-          ? "destructive"
-          : status === "PAID"
-            ? "default"
-            : "secondary"
-      }>
+    <Badge variant="outline" className={portalStatusTone(status)}>
       {label}
     </Badge>
   );
@@ -102,6 +98,7 @@ function StatusBadge({
 export default function ClientInvoicesClient() {
   const [rows, setRows] = useState<ClientInvoiceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [filter, setFilter] = useState<ClientInvoiceFilter>("ALL");
   const [searchInput, setSearchInput] = useState("");
@@ -125,6 +122,7 @@ export default function ClientInvoicesClient() {
 
     async function load() {
       setLoading(true);
+      setLoadError(false);
 
       try {
         const result = await clientPortalInvoiceService.getAll({
@@ -141,6 +139,7 @@ export default function ClientInvoicesClient() {
       } catch (error) {
         if (!active) return;
 
+        setLoadError(true);
         setRows([]);
         toast.error(message(error));
       } finally {
@@ -186,12 +185,12 @@ export default function ClientInvoicesClient() {
   }, [selectedId]);
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Invoice & Payment</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">Invoice & Payment</h1>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             Pantau tagihan dan riwayat pembayaran perusahaan Anda.
           </p>
         </div>
@@ -205,9 +204,9 @@ export default function ClientInvoicesClient() {
         </Button>
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex flex-wrap items-center gap-2">
             <Wallet className="size-5" />
             Daftar Invoice
           </CardTitle>
@@ -218,13 +217,14 @@ export default function ClientInvoicesClient() {
 
           <div className="flex flex-wrap gap-3 pt-3">
             <form
-              className="flex min-w-56 flex-1 gap-2"
+              className="flex min-w-0 flex-1 basis-full gap-2 sm:basis-auto"
               onSubmit={(event) => {
                 event.preventDefault();
                 setPage(1);
                 setSearch(searchInput);
               }}>
               <Input
+                className="min-w-0 flex-1" aria-label="Cari invoice atau kontrak"
                 placeholder="Cari nomor invoice / kontrak..."
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
@@ -242,7 +242,7 @@ export default function ClientInvoicesClient() {
                 setFilter(value as ClientInvoiceFilter);
                 setPage(1);
               }}>
-              <SelectTrigger className="w-44">
+              <SelectTrigger aria-label="Filter invoice" className="w-full sm:w-44">
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
 
@@ -257,7 +257,9 @@ export default function ClientInvoicesClient() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {loading ? (
+          {loadError && !loading ? (
+            <PortalState kind="error" title="Invoice tidak dapat dimuat" onRetry={() => setRefreshKey(current => current + 1)} />
+          ) : loading ? (
             <div className="space-y-3">
               {Array.from({ length: 5 }, (_, index) => (
                 <Skeleton key={index} className="h-12 w-full" />
@@ -267,12 +269,31 @@ export default function ClientInvoicesClient() {
             <div className="flex flex-col items-center gap-2 py-12 text-center">
               <FileText className="size-9 text-muted-foreground" />
               <p className="font-medium">Tidak ada invoice</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Belum ada invoice yang sesuai dengan filter.
               </p>
             </div>
           ) : (
-            <Table>
+            <>
+              <div className="grid gap-3 md:hidden">
+                {rows.map(invoice => (
+                  <div key={invoice.id} className="min-w-0 space-y-3 rounded-xl border bg-card p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="break-all font-semibold">{invoice.invoiceNo}</p>
+                      <StatusBadge status={invoice.paymentStatus} />
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="min-w-0"><dt className="text-xs text-muted-foreground">Kontrak</dt><dd className="break-words">{invoice.contract?.contractNo ?? "—"}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Jatuh Tempo</dt><dd>{date(invoice.dueDate)}</dd></div>
+                      <div className="min-w-0"><dt className="text-xs text-muted-foreground">Total</dt><dd className="break-all tabular-nums">{money(invoice.totalAmount, invoice.currency)}</dd></div>
+                      <div className="min-w-0"><dt className="text-xs text-muted-foreground">Sisa Tagihan</dt><dd className="break-all font-semibold tabular-nums">{money(invoice.outstandingAmount, invoice.currency)}</dd></div>
+                    </dl>
+                    <Button className="w-full" variant="outline" size="sm" onClick={() => setSelectedId(invoice.id)}>Detail invoice</Button>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden min-w-0 md:block">
+            <Table scrollLabel="Daftar invoice" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Invoice</TableHead>
@@ -320,19 +341,20 @@ export default function ClientInvoicesClient() {
                 ))}
               </TableBody>
             </Table>
+              </div>
+            </>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <p className="text-sm text-muted-foreground">
-              {meta.total} invoice · Halaman {page} dari{" "}
-              {Math.max(meta.totalPages, 1)}
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `${meta.total} invoice · Halaman ${page} dari ${Math.max(meta.totalPages, 1)}`}
             </p>
 
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={loading || page <= 1}
+                disabled={loading || loadError || page <= 1}
                 onClick={() => setPage((value) => value - 1)}>
                 Sebelumnya
               </Button>
@@ -340,7 +362,7 @@ export default function ClientInvoicesClient() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={loading || page >= meta.totalPages}
+                disabled={loading || loadError || page >= meta.totalPages}
                 onClick={() => setPage((value) => value + 1)}>
                 Berikutnya
               </Button>
@@ -354,7 +376,7 @@ export default function ClientInvoicesClient() {
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-w-[calc(100vw-1.5rem)] max-h-[90dvh] min-w-0 overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Detail Invoice</DialogTitle>
             <DialogDescription>
@@ -376,7 +398,7 @@ export default function ClientInvoicesClient() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-lg font-semibold">{detail.invoiceNo}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="break-words text-sm text-muted-foreground">
                     Jatuh tempo: {date(detail.dueDate)}
                   </p>
                 </div>
@@ -384,7 +406,7 @@ export default function ClientInvoicesClient() {
                 <StatusBadge status={detail.paymentStatus} />
               </div>
 
-              <Card>
+              <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
                 <CardContent className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <p className="text-xs text-muted-foreground">
@@ -414,7 +436,7 @@ export default function ClientInvoicesClient() {
               <div>
                 <h3 className="mb-3 font-semibold">Rincian Item</h3>
 
-                <Table>
+                <Table scrollLabel="Rincian item invoice" scrollControls className="min-w-max">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Deskripsi</TableHead>
@@ -445,11 +467,11 @@ export default function ClientInvoicesClient() {
                 <h3 className="mb-3 font-semibold">Riwayat Pembayaran</h3>
 
                 {detail.payments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="break-words text-sm text-muted-foreground">
                     Belum ada pembayaran yang terverifikasi.
                   </p>
                 ) : (
-                  <Table>
+                  <Table scrollLabel="Riwayat pembayaran" scrollControls className="min-w-max">
                     <TableHeader>
                       <TableRow>
                         <TableHead>No. Pembayaran</TableHead>

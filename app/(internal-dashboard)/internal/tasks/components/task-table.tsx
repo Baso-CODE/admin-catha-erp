@@ -5,6 +5,7 @@ import { TaskDependencyIndicator } from "./task-dependency-indicator";
 import type { BulkTaskAction } from "@/app/services/task-bulk.service";
 import type { TaskItem } from "@/app/services/task.service";
 import { Button } from "@/components/ui/button";
+import { DataTableViewport } from "@/components/ui/data-table-viewport";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -172,6 +173,8 @@ export function TaskTable({
   const customColumns=useCustomColumns(userId,customFields,savedColumns?.custom,next=>onSavedColumnChange?.("custom",next));
   useEffect(()=>{if(controller.ready&&customColumns.ready&&customCatalog)onColumnSnapshot?.({builtin:controller.preferences,custom:customColumns.pref});},[controller.ready,controller.preferences,customColumns.ready,customColumns.pref,customCatalog,onColumnSnapshot]);
   const showAdd=customCatalog?.canManage===true;
+  const [compact, setCompact] = useState(false);
+  const cellPadding = compact ? "py-1" : "py-3";
   const { preferences, ready, resizeColumn } = controller;
   const [preview, setPreview] = useState<{
     id: TaskColumnId;
@@ -239,7 +242,7 @@ export function TaskTable({
               disabled={pending}
               onSave={(title) => save(originalTask, { title })}
             />
-            <p className="ml-6 mt-1 text-xs text-muted-foreground">
+            <p className="ml-6 mt-1 wrap-anywhere text-xs text-muted-foreground">
               {task.taskCode} <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
             </p>
           </>
@@ -307,8 +310,14 @@ export function TaskTable({
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-2">
-      <TaskTableProperties controller={controller} />
-      {customCatalog&&<div className="flex flex-wrap justify-end gap-2"><CustomColumnSettings fields={customFields} columns={customColumns}/></div>}
+      <TaskTableProperties controller={controller} actions={
+        <>
+          {customCatalog && <CustomColumnSettings fields={customFields} columns={customColumns} />}
+          <Button type="button" variant={compact ? "secondary" : "outline"} size="sm" aria-pressed={compact} onClick={() => setCompact(value => !value)}>
+            Compact
+          </Button>
+        </>
+      } />
       {canSelect && selectedTasks.length > 0 && (
         <TaskBulkToolbar
           key={selectionKey}
@@ -323,11 +332,7 @@ export function TaskTable({
         />
       )}
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-lg border bg-card">
-        <div
-          className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain"
-          role="region"
-          aria-label="Database task"
-          tabIndex={0}>
+        <DataTableViewport label="Database task" stickyHeader scrollControls>
           <table
             className="table-fixed border-collapse text-sm"
             style={{ width: totalWidth }}>
@@ -340,14 +345,14 @@ export function TaskTable({
               {showAdd&&<col style={{width:130}}/>}
               {hasActions && <col style={{ width: 56 }} />}
             </colgroup>
-            <thead className="border-b bg-muted/30">
+            <thead className="border-b bg-card">
               <tr className="divide-x">
                 {canSelect && (
                   <th scope="col" className="px-2 text-center">
                     <input
                       type="checkbox"
                       aria-label="Pilih semua task pada halaman ini"
-                      className="size-4 accent-primary"
+                      className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring"
                       checked={allSelected}
                       ref={(node) => {
                         if (node) node.indeterminate = someSelected;
@@ -368,7 +373,7 @@ export function TaskTable({
                   <th
                     key={id}
                     scope="col"
-                    className="relative px-3 py-2.5 pr-4 text-left text-xs font-medium text-muted-foreground">
+                    className="relative px-3 py-3 pr-4 text-left text-xs font-semibold text-foreground">
                     <span
                       className="block truncate"
                       title={COLUMN_META[id].label}>
@@ -385,7 +390,7 @@ export function TaskTable({
                     />
                   </th>
                 ))}
-                {customColumns.visible.map(f=><th scope="col" key={f.id} className="px-3 py-2 text-left text-xs font-medium break-words">{f.name}</th>)}
+                {customColumns.visible.map(f=><th scope="col" key={f.id} className="px-3 py-3 text-left text-xs font-semibold wrap-anywhere">{f.name}</th>)}
                 {showAdd&&<th scope="col"><CustomFieldAddButton catalog={customCatalog??null} disabled={bulkDisabled}/></th>}
                 {hasActions && (
                   <th scope="col">
@@ -403,13 +408,13 @@ export function TaskTable({
                   <tr
                     key={task.id}
                     aria-busy={pending}
-                    className={`divide-x border-b last:border-0 transition-colors hover:bg-muted/20 ${isSelected ? "bg-primary/10" : ""}`}>
+                    className={`divide-x border-b last:border-0 transition-colors hover:bg-muted/40 focus-within:bg-muted/25 ${isSelected ? "bg-primary/10" : ""}`}>
                     {canSelect && (
                       <td className="px-2 text-center">
                         <input
                           type="checkbox"
                           aria-label={`Pilih task ${task.taskCode}: ${task.title}`}
-                          className="size-4 accent-primary"
+                          className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring"
                           checked={isSelected}
                           disabled={selectionDisabled || pending}
                           onChange={(event) =>
@@ -421,14 +426,14 @@ export function TaskTable({
                     {visible.map((id) => (
                       <td
                         key={id}
-                        className="px-2 py-2 align-middle [overflow-wrap:anywhere]">
+                        className={`px-2 ${cellPadding} align-middle [overflow-wrap:anywhere]`}>
                         {renderCell(id, originalTask, task, pending)}
                       </td>
                     ))}
-                    {customColumns.visible.map(f=><td key={f.id} className="px-2 py-2 align-middle [overflow-wrap:anywhere]"><CustomFieldCell key={`${task.id}:${f.id}`} field={f} task={originalTask} fields={customFields} disabled={pending||bulkDisabled} canUpdate={canUpdate}/></td>)}
+                    {customColumns.visible.map(f=><td key={f.id} className={`px-2 ${cellPadding} align-middle [overflow-wrap:anywhere]`}><CustomFieldCell key={`${task.id}:${f.id}`} field={f} task={originalTask} fields={customFields} disabled={pending||bulkDisabled} canUpdate={canUpdate}/></td>)}
                     {showAdd&&<td/>}
                     {hasActions && (
-                      <td className="px-1 py-2 text-center">
+                      <td className={`px-1 ${cellPadding} text-center`}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -486,33 +491,27 @@ export function TaskTable({
                   </tr>
                 );
               })}
-              {tasks.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={
-                      visible.length + Number(hasActions) + Number(canSelect) + customColumns.visible.length + Number(showAdd)
-                    }
-                    className="p-8 text-center">
-                    <p className="text-sm font-medium">Task tidak ditemukan</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Coba ubah pencarian atau filter yang digunakan.
-                    </p>
-                    {onFirstPage && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-3"
-                        onClick={onFirstPage}>
-                        Kembali ke halaman pertama
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
-        </div>
+        </DataTableViewport>
+        {tasks.length === 0 && (
+          <div role="status" className="space-y-1 border-t p-6 text-center">
+            <p className="text-sm font-medium">Task tidak ditemukan</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Coba ubah pencarian atau filter yang digunakan.
+            </p>
+            {onFirstPage && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={onFirstPage}>
+                Kembali ke halaman pertama
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

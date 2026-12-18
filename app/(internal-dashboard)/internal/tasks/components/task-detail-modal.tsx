@@ -32,15 +32,19 @@ import { TaskTimeEntryPanel } from "./task-time-entry-panel";
 interface TaskDetailModalProps {
   taskId: string;
   permissions: string[];
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  initialOpen?: boolean;
+  onClose?: () => void;
 }
 
 export function TaskDetailModal({
   taskId,
   trigger,
   permissions,
+  initialOpen = false,
+  onClose,
 }: TaskDetailModalProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [navigation, setNavigation] = useState({
     root: taskId,
     trail: [taskId],
@@ -51,7 +55,7 @@ export function TaskDetailModal({
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const requestVersion = useRef(0);
-  const openRef = useRef(false);
+  const openRef = useRef(initialOpen);
   const fetchTask = useCallback(async () => {
     if (!openRef.current) return;
     const version = ++requestVersion.current;
@@ -101,12 +105,17 @@ export function TaskDetailModal({
       setIsLoading(false);
     }
     setOpen(next);
+    if (!next) onClose?.();
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+      {trigger != null && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
+        onCloseAutoFocus={trigger == null ? (event) => {
+          event.preventDefault();
+          document.getElementById("catha-global-search-trigger")?.focus();
+        } : undefined}>
         <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-8 sm:pr-16">
           {trail.length > 1 && (
             <Button

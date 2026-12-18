@@ -104,9 +104,9 @@ export function TaskQuickCreate({
     <form
       onSubmit={handleSubmit}
       className="space-y-2 rounded-lg border bg-card p-3">
-      <p className="text-xs text-muted-foreground">Project: {projectName}</p>
+      <p className="wrap-anywhere text-xs text-muted-foreground">Project: {projectName}</p>
 
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Input
           autoFocus
           aria-label="Judul task baru"
@@ -122,7 +122,7 @@ export function TaskQuickCreate({
               setOpen(false);
             }
           }}
-          className="h-9 min-w-0 flex-1"
+          className="h-9 min-w-0 flex-1 basis-40"
         />
 
         <Button

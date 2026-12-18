@@ -1,5 +1,7 @@
 "use client";
 
+import { PortalState } from "../components/portal-state";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -92,6 +94,7 @@ export default function PerformanceClient() {
   const [result, setResult] = useState<ClientPerformanceResponse | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [platform, setPlatform] = useState("ALL");
 
@@ -109,6 +112,7 @@ export default function PerformanceClient() {
 
     async function load() {
       setLoading(true);
+      setLoadError(false);
 
       try {
         const data = await clientPortalPerformanceService.getReport({
@@ -126,6 +130,7 @@ export default function PerformanceClient() {
         }
       } catch (error) {
         if (active) {
+          setLoadError(true);
           setResult(null);
           toast.error(errorMessage(error));
         }
@@ -161,15 +166,15 @@ export default function PerformanceClient() {
   const meta = result?.meta;
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <h1 className="flex min-w-0 items-center gap-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
             <BarChart3 className="size-6" />
             Performance Report
           </h1>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             Data performance digital marketing perusahaan Anda.
           </p>
         </div>
@@ -184,12 +189,12 @@ export default function PerformanceClient() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardDescription>Connected Accounts</CardDescription>
             <CardTitle className="flex items-center gap-2 text-3xl">
               <Database className="size-6 text-primary" />
-              {loading ? "—" : accounts.length}
+              {loading || loadError ? "—" : accounts.length}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -199,12 +204,12 @@ export default function PerformanceClient() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardDescription>Performance Records</CardDescription>
             <CardTitle className="flex items-center gap-2 text-3xl">
               <Activity className="size-6 text-primary" />
-              {loading ? "—" : (meta?.total ?? 0)}
+              {loading || loadError ? "—" : (meta?.total ?? 0)}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -214,12 +219,12 @@ export default function PerformanceClient() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardDescription>Restricted Shared Accounts</CardDescription>
             <CardTitle className="flex items-center gap-2 text-3xl">
               <AlertTriangle className="size-6 text-amber-500" />
-              {loading ? "—" : (result?.excludedSharedAccounts ?? 0)}
+              {loading || loadError ? "—" : (result?.excludedSharedAccounts ?? 0)}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -230,7 +235,7 @@ export default function PerformanceClient() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Filter Report</CardTitle>
           <CardDescription>Pilih platform dan rentang waktu.</CardDescription>
@@ -249,7 +254,7 @@ export default function PerformanceClient() {
                   setPlatform(value);
                   setPage(1);
                 }}>
-                <SelectTrigger className="w-[210px]">
+                <SelectTrigger aria-label="Platform" className="w-full sm:w-[210px]">
                   <SelectValue placeholder="Pilih platform" />
                 </SelectTrigger>
 
@@ -267,7 +272,7 @@ export default function PerformanceClient() {
             <div className="space-y-2">
               <p className="text-sm font-medium">Dari Tanggal</p>
               <Input
-                type="date"
+                type="date" aria-label="Dari tanggal"
                 value={dateFrom}
                 onChange={(event) => setDateFrom(event.target.value)}
               />
@@ -276,7 +281,7 @@ export default function PerformanceClient() {
             <div className="space-y-2">
               <p className="text-sm font-medium">Sampai Tanggal</p>
               <Input
-                type="date"
+                type="date" aria-label="Sampai tanggal"
                 value={dateTo}
                 onChange={(event) => setDateTo(event.target.value)}
               />
@@ -289,7 +294,7 @@ export default function PerformanceClient() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Data Performance</CardTitle>
           <CardDescription>
@@ -299,7 +304,9 @@ export default function PerformanceClient() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {loading ? (
+          {loadError && !loading ? (
+            <PortalState kind="error" title="Data performance tidak dapat dimuat" onRetry={() => setRefreshKey(current => current + 1)} />
+          ) : loading ? (
             <div className="space-y-3">
               {Array.from({ length: 5 }, (_, index) => (
                 <Skeleton key={index} className="h-12 w-full" />
@@ -318,7 +325,7 @@ export default function PerformanceClient() {
               </p>
             </div>
           ) : (
-            <Table>
+            <Table scrollLabel="Metrik performance" scrollControls className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead>Tanggal</TableHead>
@@ -381,16 +388,15 @@ export default function PerformanceClient() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <p className="text-sm text-muted-foreground">
-              {meta?.total ?? 0} records · Halaman {page} dari{" "}
-              {Math.max(meta?.totalPages ?? 0, 1)}
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `${meta?.total ?? 0} records · Halaman ${page} dari ${Math.max(meta?.totalPages ?? 0, 1)}`}
             </p>
 
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={loading || page <= 1}
+                disabled={loading || loadError || page <= 1}
                 onClick={() => setPage((current) => current - 1)}>
                 Sebelumnya
               </Button>
@@ -408,7 +414,7 @@ export default function PerformanceClient() {
       </Card>
 
       {accounts.length > 0 && (
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardTitle>Account Connection Status</CardTitle>
             <CardDescription>

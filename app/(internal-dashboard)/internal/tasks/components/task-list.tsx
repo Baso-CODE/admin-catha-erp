@@ -39,7 +39,7 @@ export function TaskList({
   const { save, updateProperty, getDisplayTask, isUpdating } = mutation;
 
   return (
-    <div className="divide-y overflow-hidden rounded-lg border bg-card">
+    <div className="min-w-0 space-y-3">
       {tasks.map((originalTask) => {
         const task = getDisplayTask(originalTask);
         const pending = isUpdating(task.id);
@@ -48,7 +48,7 @@ export function TaskList({
           <div
             key={task.id}
             aria-busy={pending}
-            className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-muted/20">
+            className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-primary/40 sm:p-4">
             <div className="min-w-0">
               <TaskInlineTitle
                 task={task}
@@ -58,7 +58,7 @@ export function TaskList({
                 onSave={(title) => save(originalTask, { title })}
               />
 
-              <div className="ml-6 mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <div className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 wrap-anywhere text-xs text-muted-foreground sm:ml-6">
                 <span>{task.taskCode}</span>
                 <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
 
@@ -66,9 +66,9 @@ export function TaskList({
               </div>
             </div>
 
-            <div className="ml-6 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-              <div>
-                <p className="px-1 text-[10px] text-muted-foreground">Status</p>
+            <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-2 border-t pt-3 sm:ml-6">
+              <div className="min-w-0 rounded-lg bg-muted/25 p-2 [&_[data-slot=select-trigger]]:min-w-0">
+                <p className="px-1 text-xs text-muted-foreground">Status</p>
 
                 <TaskInlineProperty
                   task={task}
@@ -81,8 +81,8 @@ export function TaskList({
                 />
               </div>
 
-              <div>
-                <p className="px-1 text-[10px] text-muted-foreground">
+              <div className="min-w-0 rounded-lg bg-muted/25 p-2 [&_[data-slot=select-trigger]]:min-w-0">
+                <p className="px-1 text-xs text-muted-foreground">
                   Priority
                 </p>
 
@@ -97,8 +97,8 @@ export function TaskList({
                 />
               </div>
 
-              <div>
-                <p className="px-1 text-[10px] text-muted-foreground">
+              <div className="min-w-0 rounded-lg bg-muted/25 p-2 [&_[data-slot=select-trigger]]:min-w-0">
+                <p className="px-1 text-xs text-muted-foreground">
                   Assignee
                 </p>
 
@@ -115,8 +115,8 @@ export function TaskList({
                 />
               </div>
 
-              <div>
-                <p className="px-1 text-[10px] text-muted-foreground">
+              <div className="min-w-0 rounded-lg bg-muted/25 p-2 [&_[data-slot=select-trigger]]:min-w-0">
+                <p className="px-1 text-xs text-muted-foreground">
                   Start Date
                 </p>
 
@@ -133,8 +133,8 @@ export function TaskList({
                 />
               </div>
 
-              <div>
-                <p className="px-1 text-[10px] text-muted-foreground">
+              <div className="min-w-0 rounded-lg bg-muted/25 p-2 [&_[data-slot=select-trigger]]:min-w-0">
+                <p className="px-1 text-xs text-muted-foreground">
                   Due Date
                 </p>
 

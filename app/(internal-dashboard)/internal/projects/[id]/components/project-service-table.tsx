@@ -98,8 +98,8 @@ export function ProjectServiceTable({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="min-w-0 space-y-4">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h3 className="font-semibold">Project Services</h3>
 
@@ -128,8 +128,8 @@ export function ProjectServiceTable({
         </PermissionGuard>
       </div>
 
-      <div className="max-w-full overflow-x-auto rounded-xl border">
-        <Table>
+      <div className="min-w-0 max-w-full overflow-hidden rounded-xl border bg-card">
+        <Table stickyHeader scrollControls containerProps={{ role: "region", "aria-label": "Daftar service project, dapat digeser horizontal", tabIndex: 0, className: "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" }}>
           <TableHeader>
             <TableRow>
               <TableHead>Service</TableHead>
@@ -280,7 +280,7 @@ export function ProjectServiceTable({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
             Halaman {page} dari {totalPages}
           </p>

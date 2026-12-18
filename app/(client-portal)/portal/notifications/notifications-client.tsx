@@ -1,5 +1,7 @@
 "use client";
 
+import { PortalState } from "../components/portal-state";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -44,6 +46,7 @@ export default function NotificationsClient() {
   const [notifications, setNotifications] = useState<ClientNotification[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
 
@@ -68,6 +71,7 @@ export default function NotificationsClient() {
 
     async function load() {
       setLoading(true);
+      setLoadError(false);
 
       try {
         const result = await clientPortalNotificationService.getAll({
@@ -83,6 +87,7 @@ export default function NotificationsClient() {
       } catch (error) {
         if (!active) return;
 
+        setLoadError(true);
         setNotifications([]);
         toast.error(errorMessage(error));
       } finally {
@@ -132,10 +137,10 @@ export default function NotificationsClient() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="min-w-0 space-y-5 p-3 sm:p-5 lg:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <h1 className="flex min-w-0 items-center gap-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
             <Bell className="size-6" />
             Notifications
           </h1>
@@ -154,7 +159,7 @@ export default function NotificationsClient() {
 
           <Button
             onClick={markAllRead}
-            disabled={markingAll || loading || meta.unreadCount === 0}>
+            disabled={markingAll || !!processingId || loading || loadError || meta.unreadCount === 0}>
             {markingAll ? <Loader2 className="animate-spin" /> : <CheckCheck />}
             Mark All as Read
           </Button>
@@ -162,26 +167,26 @@ export default function NotificationsClient() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardDescription>Total Notifications</CardDescription>
             <CardTitle className="text-3xl">
-              {loading ? "—" : meta.total}
+              {loading || loadError ? "—" : meta.total}
             </CardTitle>
           </CardHeader>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardDescription>Unread Notifications</CardDescription>
             <CardTitle className="text-3xl">
-              {loading ? "—" : meta.unreadCount}
+              {loading || loadError ? "—" : meta.unreadCount}
             </CardTitle>
           </CardHeader>
         </Card>
       </div>
 
-      <Card>
+      <Card className="min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <CardTitle>Notification Center</CardTitle>
 
@@ -203,7 +208,9 @@ export default function NotificationsClient() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {loading ? (
+          {loadError && !loading ? (
+            <PortalState kind="error" title="Notifikasi tidak dapat dimuat" onRetry={refresh} />
+          ) : loading ? (
             <div className="space-y-3">
               {Array.from({ length: 5 }, (_, index) => (
                 <Skeleton key={index} className="h-20 w-full" />
@@ -215,7 +222,7 @@ export default function NotificationsClient() {
 
               <p className="font-medium">Belum ada notifikasi</p>
 
-              <p className="text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 Notifikasi baru akan muncul di halaman ini.
               </p>
             </div>
@@ -229,9 +236,9 @@ export default function NotificationsClient() {
                   }>
                   <CardContent className="space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-semibold">{notification.title}</p>
+                          <p className="break-words font-semibold">{notification.title}</p>
 
                           {!notification.isRead && <Badge>Baru</Badge>}
                         </div>
@@ -246,7 +253,7 @@ export default function NotificationsClient() {
                       </Badge>
                     </div>
 
-                    <p className="text-sm text-muted-foreground">
+                    <p className="break-words text-sm text-muted-foreground">
                       {notification.message}
                     </p>
 
@@ -259,7 +266,7 @@ export default function NotificationsClient() {
                         <Button
                           size="sm"
                           variant="secondary"
-                          disabled={processingId === notification.id}
+                          disabled={!!processingId || markingAll}
                           onClick={() => void markRead(notification.id)}>
                           {processingId === notification.id ? (
                             <Loader2 className="animate-spin" />
@@ -277,16 +284,15 @@ export default function NotificationsClient() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <p className="text-sm text-muted-foreground">
-              {meta.total} notifikasi · Halaman {page} dari{" "}
-              {Math.max(meta.totalPages, 1)}
+            <p className="break-words text-sm text-muted-foreground">
+              {loadError ? "Data tidak tersedia" : `${meta.total} notifikasi · Halaman ${page} dari ${Math.max(meta.totalPages, 1)}`}
             </p>
 
             <div className="flex gap-2">
               <Button
                 size="sm"
                 variant="outline"
-                disabled={loading || page <= 1}
+                disabled={loading || loadError || page <= 1}
                 onClick={() => setPage((current) => current - 1)}>
                 Sebelumnya
               </Button>
@@ -294,7 +300,7 @@ export default function NotificationsClient() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={loading || page >= meta.totalPages}
+                disabled={loading || loadError || page >= meta.totalPages}
                 onClick={() => setPage((current) => current + 1)}>
                 Berikutnya
               </Button>

@@ -7,8 +7,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
 
   /* Variabel Warna Shadcn (Menggunakan HSL agar warna Catha terbaca) */
   --color-card: hsl(var(--card));
@@ -18,9 +18,12 @@
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-hover: hsl(var(--primary-hover));
+  --color-brand-ink: hsl(var(--brand-ink));
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-secondary-hover: hsl(var(--secondary-hover));
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
   --color-accent: hsl(var(--accent));
@@ -32,6 +35,18 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
+  /* Semantic status surfaces and text; keep status labels visible. */
+  --color-status-neutral: hsl(var(--status-neutral));
+  --color-status-neutral-foreground: hsl(var(--status-neutral-foreground));
+  --color-status-info: hsl(var(--status-info));
+  --color-status-info-foreground: hsl(var(--status-info-foreground));
+  --color-status-success: hsl(var(--status-success));
+  --color-status-success-foreground: hsl(var(--status-success-foreground));
+  --color-status-warning: hsl(var(--status-warning));
+  --color-status-warning-foreground: hsl(var(--status-warning-foreground));
+  --color-status-danger: hsl(var(--status-danger));
+  --color-status-danger-foreground: hsl(var(--status-danger-foreground));
+
   /* Utility pendukung Shadcn & Sidebar */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -41,9 +56,9 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  --font-sans: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-sans: var(--font-inter, ui-sans-serif, system-ui, sans-serif);
   --font-mono: var(--font-geist-mono, monospace);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-inter, ui-sans-serif, system-ui, sans-serif);
 
   --color-sidebar: hsl(var(--sidebar));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
@@ -60,72 +75,100 @@
 */
 @layer base {
   :root {
-    --background: 240 5% 97%;
-    --foreground: 240 10% 3.9%;
+    --background: 40 18% 96%;
+    --foreground: 220 16% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 220 16% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 220 16% 14%;
 
     /* Primary Catha Yellow - Light Mode */
     --primary: 45 100% 50%;
-    --primary-foreground: 240 10% 3.9%;
+    --primary-foreground: 220 16% 12%;
 
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 45 100% 90%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+    --secondary: 40 12% 94%;
+    --secondary-foreground: 220 16% 14%;
+    --muted: 40 12% 93%;
+    --muted-foreground: 220 10% 37%;
+    --accent: 45 100% 91%;
+    --accent-foreground: 220 16% 14%;
+    --destructive: 0 72% 40%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 45 100% 50%;
+    --border: 220 12% 87%;
+    --input: 220 8% 55%;
+    --ring: 40 90% 33%;
     --radius: 0.5rem;
 
+    --primary-hover: 42 100% 46%;
+    --brand-ink: 39 96% 24%;
+    --secondary-hover: 40 12% 88%;
+    --status-neutral: 220 15% 93%;
+    --status-neutral-foreground: 220 14% 31%;
+    --status-info: 211 100% 94%;
+    --status-info-foreground: 214 77% 31%;
+    --status-success: 145 48% 93%;
+    --status-success-foreground: 149 72% 25%;
+    --status-warning: 42 100% 92%;
+    --status-warning-foreground: 35 87% 25%;
+    --status-danger: 0 86% 95%;
+    --status-danger-foreground: 0 72% 36%;
+
     --sidebar: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-foreground: 220 12% 28%;
     --sidebar-primary: 45 100% 50%;
     --sidebar-primary-foreground: 240 10% 3.9%;
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 240 5.9% 90%;
-    --sidebar-ring: 45 100% 50%;
+    --sidebar-border: 220 12% 87%;
+    --sidebar-ring: 40 90% 33%;
   }
 
   .dark {
     /* Background Charcoal senada logo Catha */
-    --background: 0 0% 9%;
+    --background: 220 14% 10%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 12%;
+    --card: 220 13% 14%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 12%;
+    --popover: 220 13% 14%;
     --popover-foreground: 0 0% 98%;
 
     /* Primary Catha Yellow - Dark Mode */
     --primary: 45 100% 50%;
     --primary-foreground: 0 0% 9%;
 
-    --secondary: 240 3.7% 15.9%;
+    --secondary: 220 10% 22%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
+    --muted: 220 10% 21%;
+    --muted-foreground: 220 9% 72%;
+    --accent: 220 10% 24%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
+    --destructive: 0 88% 74%;
+    --destructive-foreground: 220 16% 12%;
+    --border: 220 10% 27%;
+    --input: 220 9% 51%;
     --ring: 45 100% 50%;
 
-    --sidebar: 240 10% 10%;
+    --primary-hover: 43 100% 58%;
+    --brand-ink: 45 100% 68%;
+    --secondary-hover: 220 10% 27%;
+    --status-neutral: 220 12% 24%;
+    --status-neutral-foreground: 220 15% 83%;
+    --status-info: 215 40% 24%;
+    --status-info-foreground: 210 100% 80%;
+    --status-success: 150 34% 21%;
+    --status-success-foreground: 144 60% 78%;
+    --status-warning: 39 43% 23%;
+    --status-warning-foreground: 43 100% 76%;
+    --status-danger: 0 37% 25%;
+    --status-danger-foreground: 0 90% 83%;
+
+    --sidebar: 220 14% 12%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 45 100% 50%;
     --sidebar-primary-foreground: 0 0% 9%;
     --sidebar-accent: 240 3.7% 15.9%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-border: 220 10% 27%;
     --sidebar-ring: 45 100% 50%;
   }
 
@@ -137,6 +180,35 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-    font-family: var(--font-sans);
+    font-family: var(--font-inter, ui-sans-serif, system-ui, sans-serif);
+  }
+}
+
+
+/* UEP10 — accessibility fallbacks, respecting user motion and high-contrast preferences. */
+@layer base {
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  main :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    scroll-margin-block: 4.5rem 1rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
   }
 }
