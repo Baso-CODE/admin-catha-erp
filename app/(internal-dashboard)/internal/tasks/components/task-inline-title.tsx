@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { TaskDetailModal } from "./task-detail-modal";
+import { TaskUnreadIndicator } from "./task-unread-indicator";
 
 interface TaskInlineTitleProps {
   task: TaskItem;
@@ -51,7 +52,8 @@ export function TaskInlineTitle({
 
   if (editing && canEdit) {
     return (
-      <form onSubmit={handleSave} className="flex min-w-0 items-center gap-1">
+      <form data-catha-task-read-block="" onSubmit={handleSave} className="flex min-w-0 items-center gap-1">
+        <TaskUnreadIndicator count={task.unreadNotificationCount} />
         <Input
           autoFocus
           aria-label={`Edit judul ${task.taskCode}`}
@@ -108,7 +110,8 @@ export function TaskInlineTitle({
               aria-hidden="true"
             />
 
-            <span className="break-words">{task.title}</span>
+            <TaskUnreadIndicator count={task.unreadNotificationCount} />
+            <span className="min-w-0 break-words">{task.title}</span>
           </button>
         }
       />

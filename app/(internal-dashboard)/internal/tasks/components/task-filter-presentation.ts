@@ -1,6 +1,6 @@
 import type { TaskToolbarFilters } from "./task-toolbar";
 
-export type TaskFilterKey = "search" | "status" | "priority" | "clientId" | "projectId" | "assigneeId";
+export type TaskFilterKey = "search" | "status" | "priority" | "clientId" | "projectId" | "assigneeId" | "unreadOnly";
 
 type FilterOption = { value: string; label: string };
 type FilterOptions = { clients: readonly FilterOption[]; projects: readonly FilterOption[]; assignees: readonly FilterOption[] };
@@ -18,6 +18,7 @@ function optionLabel(options: readonly FilterOption[], id: string) {
 
 export function taskFilterChips(filters: TaskToolbarFilters, options: FilterOptions): TaskFilterChip[] {
   const chips: TaskFilterChip[] = [];
+  if (filters.unreadOnly) chips.push({ key: "unreadOnly", label: "Unread" });
   if (filters.search.trim()) chips.push({ key: "search", label: `Cari: ${filters.search.trim()}` });
   if (filters.clientId) chips.push({ key: "clientId", label: `Klien: ${optionLabel(options.clients, filters.clientId)}` });
   if (filters.projectId) chips.push({ key: "projectId", label: `Project: ${optionLabel(options.projects, filters.projectId)}` });
@@ -33,6 +34,7 @@ export function clearTaskFilter(
   changeClient: (filters: TaskToolbarFilters, clientId: string) => TaskToolbarFilters,
 ): TaskToolbarFilters {
   if (key === "clientId") return changeClient(filters, "");
+  if (key === "unreadOnly") return { ...filters, unreadOnly: false };
   if (key === "status" || key === "priority") return { ...filters, [key]: "ALL" };
   return { ...filters, [key]: "" };
 }

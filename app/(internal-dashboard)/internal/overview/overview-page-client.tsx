@@ -15,6 +15,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { RevenueEntitySelect } from "../reports/components/revenue-entity-select";
 import { OverviewStatCard } from "./components/overview-stat-card";
 import { OverviewTaskWorkspace } from "./components/overview-task-workspace";
+import { TaskUnreadIndicator } from "../tasks/components/task-unread-indicator";
+import { isCurrentTaskReadEvent, TASK_READ_RECONCILE } from "@/lib/task-notification-read-events";
 import { ProjectHealth } from "./components/project-health";
 import { TaskStatusOverview, TASK_STATUS_CONFIG } from "./components/task-status-overview";
 import { RevenueTrendChart } from "./components/revenue-trend";
@@ -77,11 +79,17 @@ function ExecutiveOverview({ user }: OverviewPageClientProps) {
   const filters = scopedFilters(parseDashboardFilters(params), user.permissions);
   const queries = reportQueries(filters);
   const [refresh, setRefresh] = useState(0);
+  const [taskReadRefresh, setTaskReadRefresh] = useState(0);
+  useEffect(() => {
+    const changed = (event: Event) => { if (isCurrentTaskReadEvent(event)) setTaskReadRefresh(n => n + 1); };
+    window.addEventListener(TASK_READ_RECONCILE, changed);
+    return () => window.removeEventListener(TASK_READ_RECONCILE, changed);
+  }, []);
   const { canClient, canProject, canTask, canRevenue, hasSnapshot, hasPriorities, hasReports, sectionLinks } = dashboardPresentation(user.permissions);
   const identity = JSON.stringify([user.id, [...user.permissions].sort()]);
   const clients = useResource(canClient, null, identity, refresh, loadClients);
   const projects = useResource(canProject, null, identity, refresh, loadProjects);
-  const tasks = useResource(canTask, null, identity, refresh, loadTasks);
+  const tasks = useResource(canTask, null, identity, refresh + taskReadRefresh, loadTasks);
   const cohort = useResource(canProject && !filters.projectId, queries.projects, identity, refresh, loadProjectReport);
   const workload = useResource(canTask && (!filters.clientId || !!filters.projectId), queries.workload, identity, refresh, loadWorkload);
   const revenue = useResource(canRevenue, queries.revenue, identity, refresh, loadRevenue);
@@ -112,7 +120,7 @@ function ExecutiveOverview({ user }: OverviewPageClientProps) {
       <SectionHeading id="priorities-heading" title="Prioritas kerja" description="Task, deadline, dan kesehatan project saat ini; tidak mengikuti filter laporan." />
       {canTask && <OverviewTaskWorkspace data={tasks.data} loading={tasks.loading} permissions={user.permissions} />}
     {canProject && <ProjectHealth data={projects.data} loading={projects.loading} />}
-    {canTask && <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><TaskStatusOverview counts={tasks.data?.counts ?? null} loading={tasks.loading} /><ReportCard title="Recent Tasks" description="Lima task terbaru; snapshot tanpa filter laporan." href="/internal/tasks" loading={tasks.loading} error={tasks.error}>{!tasks.data?.recentTasks.length ? <p className="text-sm text-muted-foreground">Belum ada task.</p> : <div className="divide-y">{tasks.data.recentTasks.map(task => <div key={task.id} className="flex flex-wrap items-center gap-2 py-3"><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{task.title}</p><p className="truncate text-xs text-muted-foreground">{task.taskCode} · {task.project.name}</p></div><Badge variant={TASK_STATUS_CONFIG.find(item => item.status === task.status)?.badgeVariant ?? "outline"}>{TASK_STATUS_CONFIG.find(item => item.status === task.status)?.label ?? task.status}</Badge></div>)}</div>}</ReportCard></div>}
+    {canTask && <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><TaskStatusOverview counts={tasks.data?.counts ?? null} loading={tasks.loading} /><ReportCard title="Recent Tasks" description="Lima task terbaru; snapshot tanpa filter laporan." href="/internal/tasks" loading={tasks.loading} error={tasks.error}>{!tasks.data?.recentTasks.length ? <p className="text-sm text-muted-foreground">Belum ada task.</p> : <div className="divide-y">{tasks.data.recentTasks.map(task => <div key={task.id} className="flex flex-wrap items-center gap-2 py-3"><div className="min-w-0 flex-1"><p className="flex min-w-0 items-start gap-1.5 text-sm font-medium"><TaskUnreadIndicator count={task.unreadNotificationCount}/><span className="min-w-0 break-words">{task.title}</span></p><p className="truncate text-xs text-muted-foreground">{task.taskCode} · {task.project.name}</p></div><Badge variant={TASK_STATUS_CONFIG.find(item => item.status === task.status)?.badgeVariant ?? "outline"}>{TASK_STATUS_CONFIG.find(item => item.status === task.status)?.label ?? task.status}</Badge></div>)}</div>}</ReportCard></div>}
     </section>}
     {hasReports && <section id="overview-reports" aria-labelledby="reports-heading" className="scroll-mt-24 space-y-4 border-t pt-6">
       <SectionHeading id="reports-heading" title="Laporan & analytics" description="Pilih periode dan cakupan laporan. Masing-masing panel menjelaskan batasan filternya." />

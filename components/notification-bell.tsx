@@ -9,6 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SessionExpiredError } from "@/lib/session-expiry";
 import { safeReturnPath } from "@/lib/session-refresh";
+import { isTaskNotification, taskNotificationHref } from "@/lib/task-notification-read-contract";
+import {
+  isCurrentTaskReadEvent, observeTaskUnreadRevision, publishTaskReadCommitted,
+  receiveTaskReadSync, scheduleTaskReadReconciliation, taskReadSession, TASK_READ_COMMITTED,
+} from "@/lib/task-notification-read-events";
 import {
   countBadge, formatNotificationDate, markListRead, notificationListParams, notificationPageBounds,
   notificationQueryKey, NotificationRequestGate, type NotificationQuery, type NotificationFilter,
@@ -41,6 +46,7 @@ export function NotificationBell() {
     if(!mounted.current)return;
     const controller=gate.current.beginRead(force);
     if(!controller)return;
+    const session=taskReadSession();
     const target=currentQuery.current;
     const requestKey=notificationQueryKey(target);
     setState({key:requestKey,status:"loading"});
@@ -49,6 +55,8 @@ export function NotificationBell() {
       if(!mounted.current||!gate.current.isCurrent(controller))return;
       if(!response.success||!Array.isArray(response.data)||!Number.isSafeInteger(response.meta.unreadCount)||response.meta.unreadCount<0||
         !Number.isSafeInteger(response.meta.totalPages)||response.meta.totalPages<0)throw new Error("Invalid notification response");
+      if(session!==taskReadSession())return;
+      if(session)observeTaskUnreadRevision(session,response.meta.taskUnreadRevision,response.meta.unreadCount);
       setUnreadCount(response.meta.unreadCount);
       const page=notificationPageBounds(response.meta.totalPages,target.page);
       if(page!==target.page){
@@ -71,12 +79,17 @@ export function NotificationBell() {
   useEffect(()=>{
     mounted.current=true;
     const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void fetchNotifications();},60_000);
-    const onVisible=()=>{if(document.visibilityState==="visible")void fetchNotifications();};
+    const onVisible=()=>{if(document.visibilityState==="visible"){scheduleTaskReadReconciliation();void fetchNotifications(true);}};
     document.addEventListener("visibilitychange",onVisible);
+    const onTaskRead=(event:Event)=>{if(document.visibilityState==="visible"&&isCurrentTaskReadEvent(event))void fetchNotifications(true);};
+    window.addEventListener("storage",receiveTaskReadSync);
+    window.addEventListener(TASK_READ_COMMITTED,onTaskRead);
     return ()=>{
       mounted.current=false;gate.current.invalidateRead();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange",onVisible);
+      window.removeEventListener(TASK_READ_COMMITTED,onTaskRead);
+      window.removeEventListener("storage",receiveTaskReadSync);
     };
   },[fetchNotifications]);
   useEffect(()=>{void fetchNotifications();},[query,fetchNotifications]);
@@ -97,9 +110,20 @@ export function NotificationBell() {
     router.push(href);
   }
   async function markRead(notification?:NotificationItem){
+    // Task clicks navigate only. A failed/forbidden/hidden detail must never
+    // be marked read just because the notification was clicked.
+    if(notification&&isTaskNotification(notification)){
+      if(gate.current.writePending)return;
+      const href=taskNotificationHref(notification);
+      if(!href){toast.error("Tautan task tidak tersedia.");return;}
+      setOpen(false);
+      router.push(href);
+      return;
+    }
     if(notification?.isRead){if(!gate.current.writePending)navigate(notification);return;}
     if(!notification&&(!unreadCount||unreadCount<=0))return;
     if(!gate.current.beginWrite())return;
+    const session=taskReadSession();
     const target=notification?.id??"all";
     setPending(target);
     try{
@@ -107,6 +131,8 @@ export function NotificationBell() {
         ? await notificationService.markAsRead(notification.id)
         : await notificationService.markAllAsRead();
       if(!response.success)throw new Error("Notification update failed");
+      if(session!==taskReadSession())return;
+      if(session)publishTaskReadCommitted(session);
       if(!mounted.current)return;
       const readAt=new Date().toISOString();
       setSnapshot(previous=>previous?.key===notificationQueryKey(currentQuery.current)?{...previous,items:markListRead(previous.items,currentQuery.current.filter,target,readAt)}:previous);
@@ -168,7 +194,7 @@ export function NotificationBell() {
             <p className="text-sm font-medium">{loading?"Memperbarui notifikasi...":query.filter==="unread"?"Tidak ada notifikasi belum dibaca":"Belum ada notifikasi"}</p>
           </div>:
           current?.items.map(notification=><button key={notification.id} type="button"
-            disabled={pending!==null||(notification.isRead&&!notification.actionUrl)}
+            disabled={pending!==null||(notification.isRead&&!notification.actionUrl&&!taskNotificationHref(notification))}
             onClick={()=>void markRead(notification)}
             className={`flex w-full min-w-0 gap-3 border-b px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default sm:px-4 ${notification.isRead?"":"bg-primary/5"}`}>
             <div className="mt-0.5 shrink-0">

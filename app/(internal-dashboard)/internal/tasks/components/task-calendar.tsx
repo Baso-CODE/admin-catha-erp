@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, CalendarDays, Plus } from "lucide-react";
 import { CalendarQuickCreate, type CalendarOption } from "./calendar-planning";
 import { TaskDetailModal } from "./task-detail-modal";
+import { TaskUnreadIndicator } from "./task-unread-indicator";
 import { CustomFieldCell } from "./task-custom-table";
 import { display } from "./task-custom-fields-section";
 import { PUBLICATION_SYSTEM_KEY, jakartaDate, shiftCalendarMonth } from "./calendar-contract";
@@ -64,7 +65,7 @@ export function TaskCalendar({month,tasks,catalog,permissions,disabled,total,pag
   const visible=calendarVisibleSummary(visibleCells,groups);
   const agenda=presentation==="agenda";
   const presentationLabels:Record<CalendarPresentation,string>={month:"Month",week:"Week",agenda:"Agenda"};
-  return <section aria-label="Content Calendar" className="min-w-0 space-y-3">
+  return <section aria-label="Content Calendar" data-catha-task-read-block={dragging || selection || quickDate ? "" : undefined} className="min-w-0 space-y-3">
     <div className="space-y-3 rounded-lg border bg-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Tampilan kalender" className="flex flex-wrap gap-1">
@@ -97,7 +98,7 @@ export function TaskCalendar({month,tasks,catalog,permissions,disabled,total,pag
           return <div key={date} onDragOver={e=>{if(drag.current&&!disabled&&canUpdate&&!selection&&!quickDate){e.preventDefault();e.dataTransfer.dropEffect="move";}}} onDrop={e=>drop(e,date)} className={`${agenda?"block":entries.length||dragging?"block":"hidden lg:block"} ${dragging&&canUpdate?"outline outline-1 -outline-offset-1 outline-primary/40":""} min-w-0 border-b p-2 ${agenda?"sm:p-3":"lg:min-h-32 lg:border-r"} ${date===today?"bg-primary/5":""}`}>
             <div className="mb-2 flex items-center justify-between gap-1"><time dateTime={date} aria-current={date===today?"date":undefined} className={`text-xs font-medium ${date===today?"rounded-full bg-primary px-2 py-1 text-primary-foreground":"text-muted-foreground"}`}><span className={agenda?"":"lg:hidden"}>{dayLabels[index%7]} </span>{Number(date.slice(8))}<span className={agenda?"":"lg:hidden"}>/{month.slice(5)}</span></time>{entries.length>0&&<span className="text-[10px] text-muted-foreground">{entries.length}</span>}{canCreate&&<Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" disabled={createDisabled} aria-label={`Buat konten ${date}`} onClick={()=>setQuickDate(date)}><Plus className="size-3" aria-hidden="true"/></Button>}</div>
             <div className={agenda?"grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3":"space-y-2"}>{entries.map(task=><article key={task.id} className={`min-w-0 space-y-1 rounded-md border border-l-[3px] bg-background p-2 ${statusClass[task.status]}`}>
-              <TaskDetailModal taskId={task.id} permissions={permissions} trigger={<button type="button" disabled={disabled} className="block w-full break-words text-left text-xs font-medium [overflow-wrap:anywhere] hover:underline">{task.title}</button>}/>
+              <TaskDetailModal taskId={task.id} permissions={permissions} trigger={<button type="button" disabled={disabled} className="flex w-full min-w-0 items-start gap-1.5 text-left text-xs font-medium hover:underline"><TaskUnreadIndicator count={task.unreadNotificationCount}/><span className="min-w-0 break-words [overflow-wrap:anywhere]">{task.title}</span></button>}/>
               <p className="break-words text-[10px] text-muted-foreground">{task.taskCode} · {task.status.replaceAll("_"," ")}</p>
               <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
               <p className="break-words text-[10px] [overflow-wrap:anywhere]">{task.project?.name??"—"} · {task.assignee?.name??"Unassigned"}</p>

@@ -33,6 +33,7 @@ interface NotificationMeta {
   limit: number;
   totalPages: number;
   unreadCount: number;
+  taskUnreadRevision?: string | null;
 }
 
 interface NotificationListResponse {

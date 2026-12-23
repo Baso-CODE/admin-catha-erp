@@ -1,6 +1,9 @@
 "use client";
 
 import { TaskDetail, taskService } from "@/app/services/task.service";
+import { taskReadCandidate, type TaskReadCandidate } from "@/lib/task-notification-read-contract";
+import { taskReadSession } from "@/lib/task-notification-read-events";
+import { useTaskNotificationRead } from "./use-task-notification-read";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,18 +59,26 @@ export function TaskDetailModal({
   const [loadError, setLoadError] = useState(false);
   const requestVersion = useRef(0);
   const openRef = useRef(initialOpen);
+  const detailRef = useRef<HTMLDivElement | null>(null);
+  const [readCandidate, setReadCandidate] = useState<TaskReadCandidate | null>(null);
   const fetchTask = useCallback(async () => {
     if (!openRef.current) return;
     const version = ++requestVersion.current;
+    const session = taskReadSession();
+    setReadCandidate(null);
     setIsLoading(true);
     setLoadError(false);
     try {
       const response = await taskService.getTaskById(activeTaskId);
       if (response.id !== activeTaskId) throw new Error("Task tidak sesuai.");
-      if (version === requestVersion.current) setTask(response);
+      if (version === requestVersion.current && openRef.current) {
+        setTask(response);
+        setReadCandidate(session === taskReadSession() ? taskReadCandidate(response, version, session) : null);
+      }
     } catch (error) {
       if (version === requestVersion.current) {
         setTask(null);
+        setReadCandidate(null);
         setLoadError(true);
         console.error("Gagal mengambil detail task:", error);
       }
@@ -85,8 +96,13 @@ export function TaskDetailModal({
   }, [open, fetchTask]);
 
   const currentTask = task?.id === activeTaskId ? task : null;
+  const readState = useTaskNotificationRead({
+    open, ready: currentTask !== null && !isLoading && !loadError,
+    activeTaskId, candidate: readCandidate, openRef, requestVersion, detailRef,
+  });
   const navigate = (next: string[]) => {
     requestVersion.current++;
+    setReadCandidate(null);
     setTask(null);
     setLoadError(false);
     setIsLoading(true);
@@ -100,6 +116,7 @@ export function TaskDetailModal({
     if (!next) {
       requestVersion.current++;
       setNavigation({ root: taskId, trail: [taskId] });
+      setReadCandidate(null);
       setTask(null);
       setLoadError(false);
       setIsLoading(false);
@@ -111,7 +128,7 @@ export function TaskDetailModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {trigger != null && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
+      <DialogContent data-catha-task-detail="" className="flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
         onCloseAutoFocus={trigger == null ? (event) => {
           event.preventDefault();
           document.getElementById("catha-global-search-trigger")?.focus();
@@ -143,6 +160,12 @@ export function TaskDetailModal({
               Memperbarui detail task...
             </p>
           )}
+          {readState.failed && currentTask && (
+            <div role="status" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>Notifikasi task belum berhasil ditandai sudah dibaca.</span>
+              <Button type="button" size="sm" variant="outline" disabled={readState.busy || isLoading} onClick={readState.retryRead}>Coba lagi</Button>
+            </div>
+          )}
         </DialogHeader>
         {!currentTask ? (
           <div
@@ -162,6 +185,7 @@ export function TaskDetailModal({
         ) : (
           <div
             key={currentTask.id}
+            ref={detailRef}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8">
             <div className="mx-auto min-w-0 max-w-full space-y-6">
               <section

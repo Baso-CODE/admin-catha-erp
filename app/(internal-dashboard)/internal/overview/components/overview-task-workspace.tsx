@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/card";
 
 import { TaskDetailModal } from "../../tasks/components/task-detail-modal";
+import { TaskUnreadIndicator } from "../../tasks/components/task-unread-indicator";
+import { taskUnreadLabel } from "../../tasks/components/task-unread-contract";
 
 interface OverviewTaskWorkspaceProps {
   data: TaskOverview | null;
@@ -42,6 +44,7 @@ interface TaskRowProps {
 }
 
 function TaskRow({ task, todayStart, permissions }: TaskRowProps) {
+  const unreadLabel = taskUnreadLabel(task.unreadNotificationCount);
   const isOverdue =
     task.dueDate !== null &&
     new Date(task.dueDate).getTime() < new Date(todayStart).getTime();
@@ -54,14 +57,14 @@ function TaskRow({ task, todayStart, permissions }: TaskRowProps) {
         <button
           type="button"
           className="flex w-full min-w-0 flex-wrap items-start gap-2 rounded-md px-2 py-3 sm:flex-nowrap sm:gap-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Buka detail task ${task.title}`}>
+          aria-label={`Buka detail task ${task.title}${unreadLabel ? ` · ${unreadLabel}` : ""}`}>
           <div
             aria-hidden="true"
             className="mt-1 size-3.5 shrink-0 rounded-full border-2 border-muted-foreground/50"
           />
 
           <div className="min-w-0 flex-1 basis-48 space-y-1">
-            <p className="break-words text-sm font-medium">{task.title}</p>
+            <p className="flex min-w-0 items-start gap-1.5 text-sm font-medium"><TaskUnreadIndicator count={task.unreadNotificationCount}/><span className="min-w-0 break-words">{task.title}</span></p>
 
             <p className="truncate text-xs text-muted-foreground">
               {task.project.name}

@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/select";
 
 import { TaskDetailModal } from "./task-detail-modal";
+import { TaskUnreadIndicator } from "./task-unread-indicator";
 
 import { TASK_STATUS_META, TaskPriorityBadge } from "./task-property-badge";
 
@@ -118,8 +119,9 @@ function BoardCard({ task, permissions, canManage, onMove }: BoardCardProps) {
             trigger={
               <button
                 type="button"
-                className="mt-1 w-full break-words text-left text-sm font-medium hover:underline">
-                {task.title}
+                className="mt-1 flex w-full min-w-0 items-start gap-1.5 text-left text-sm font-medium hover:underline">
+                <TaskUnreadIndicator count={task.unreadNotificationCount} />
+                <span className="min-w-0 break-words">{task.title}</span>
               </button>
             }
           />
@@ -416,6 +418,7 @@ export function TaskBoardWorkspace({
 }: BoardProps) {
   const lock = useRef(false);
   const [moving, setMoving] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
 
   const canManage = !disabled && !moving && permissions.includes("task.manage");
 
@@ -513,7 +516,7 @@ export function TaskBoardWorkspace({
   }
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-3" data-catha-task-read-block={moving || dragActive ? "" : undefined}>
       <p className="text-xs text-muted-foreground">
         {moving
           ? "Menyimpan perubahan Board..."
@@ -525,7 +528,9 @@ export function TaskBoardWorkspace({
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
-        onDragEnd={handleDragEnd}>
+        onDragStart={() => setDragActive(true)}
+        onDragCancel={() => setDragActive(false)}
+        onDragEnd={(event) => { setDragActive(false); void handleDragEnd(event); }}>
         <div role="region" aria-label="Board task, dapat digeser horizontal" tabIndex={0} className="flex min-w-0 items-start gap-3 overflow-x-auto rounded-lg pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           {visibleStatuses.map((status) => (
             <BoardColumn
@@ -552,8 +557,9 @@ function useStableBoardQuery(
   const projectId = filters.projectId;
   const assigneeId = filters.assigneeId;
   const priority = filters.priority;
+  const unreadOnly = filters.unreadOnly;
 
-  return useMemo(
+  return useMemo<TaskQuery>(
     () => ({
       search: search || undefined,
 
@@ -563,7 +569,8 @@ function useStableBoardQuery(
       assigneeId: assigneeId || undefined,
 
       priority: priority === "ALL" ? undefined : priority,
+      unreadOnly: unreadOnly ? "true" : undefined,
     }),
-    [search, clientId, projectId, assigneeId, priority],
+    [search, clientId, projectId, assigneeId, priority, unreadOnly],
   );
 }
