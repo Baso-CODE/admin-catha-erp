@@ -55,6 +55,7 @@ export function parseTaskWorkspaceUrl(
 
     filters: {
       search: params.get("q") ?? "",
+      ...(params.get("unreadOnly") === "true" ? { unreadOnly: true } : {}),
 
       status: readOption(params.get("status"), STATUSES, "ALL"),
 
@@ -94,6 +95,7 @@ export function buildTaskWorkspaceUrl(
 
   setParam("view", state.view, "table");
   setParam("q", state.filters.search);
+  setParam("unreadOnly", state.filters.unreadOnly ? "true" : "");
   setParam("status", state.filters.status, "ALL");
   setParam("priority", state.filters.priority, "ALL");
   setParam("projectId", state.filters.projectId);

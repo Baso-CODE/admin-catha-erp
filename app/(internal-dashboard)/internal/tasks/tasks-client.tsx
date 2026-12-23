@@ -34,6 +34,9 @@ import type {
 } from "@/app/services/task-saved-views.service";
 import { CreateTaskModal } from "./components/create-task-modal";
 import { TaskDetailModal } from "./components/task-detail-modal";
+import { taskUnreadCount } from "./components/task-unread-contract";
+import { unreadPageRecovery } from "@/lib/task-notification-read-contract";
+import { isCurrentTaskReadEvent, TASK_READ_RECONCILE } from "@/lib/task-notification-read-events";
 import { QUICK_CREATE_PARAM, TASK_DETAIL_PARAM, validRecordId, withoutCommandParam, workspaceQueryWithoutCommand } from "@/lib/global-command";
 import { TaskBoardWorkspace } from "./components/task-board-workspace";
 import {
@@ -136,6 +139,8 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const searchPending = debouncedSearch !== filters.search.trim();
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const [taskReadKey, setTaskReadKey] = useState(0);
+  const dataRefreshKey = refreshKey + taskReadKey;
   const [calendarPresentation,setCalendarPresentation] = useState<CalendarPresentation>("month");
   const [calendarWeekSelection,setCalendarWeekSelection] = useState<CalendarWeekSelection>(null);
   const { catalog: customCatalog, error: customCatalogError } =
@@ -253,7 +258,13 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     const changed = () => setRefreshKey((n) => n + 1);
     window.addEventListener(CUSTOM_CHANGED, changed);
     window.addEventListener(DEPENDENCIES_CHANGED, changed);
-    return () => { window.removeEventListener(CUSTOM_CHANGED, changed); window.removeEventListener(DEPENDENCIES_CHANGED, changed); };
+    const taskReadChanged = (event: Event) => { if (isCurrentTaskReadEvent(event)) setTaskReadKey(n => n + 1); };
+    window.addEventListener(TASK_READ_RECONCILE, taskReadChanged);
+    return () => {
+      window.removeEventListener(CUSTOM_CHANGED, changed);
+      window.removeEventListener(DEPENDENCIES_CHANGED, changed);
+      window.removeEventListener(TASK_READ_RECONCILE, taskReadChanged);
+    };
   }, []);
   const applyCustomQuery = (next: CustomQuery) => {
     const params = new URLSearchParams(window.location.search);
@@ -305,6 +316,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
   const query = useMemo<TaskQuery>(
     () => ({
       search: debouncedSearch || undefined,
+      unreadOnly: filters.unreadOnly ? "true" : undefined,
       ...(view === "table" || view === "calendar"
         ? { includeCustomFields: "true" as const, ...customQuery }
         : {}),
@@ -329,6 +341,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     [
       debouncedSearch,
       customQuery,
+      filters.unreadOnly,
       filters.status,
       filters.priority,
       filters.clientId,
@@ -352,9 +365,9 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     !isBoard && !isTimeline &&
     (searchPending ||
       result?.key !== requestKey ||
-      (result?.data === null && result?.revision !== refreshKey));
+      (result?.data === null && result?.revision !== dataRefreshKey));
 
-  const refreshing = !isBoard && !isTimeline && !loading && result?.revision !== refreshKey;
+  const refreshing = !isBoard && !isTimeline && !loading && result?.revision !== dataRefreshKey;
 
   const currentResult = isBoard || isTimeline || loading ? null : result;
 
@@ -403,7 +416,16 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               }
 
               return [
-                { ...updatedTask, customFieldValues: task.customFieldValues },
+                {
+                  ...updatedTask,
+                  customFieldValues: task.customFieldValues,
+                  // Mutation responses may omit the per-user count. Retain the
+                  // existing snapshot until the authoritative list refresh.
+                  unreadNotificationCount:
+                    taskUnreadCount(updatedTask.unreadNotificationCount) ??
+                    taskUnreadCount(task.unreadNotificationCount) ??
+                    undefined,
+                },
               ];
             }),
           },
@@ -555,9 +577,20 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
       .then((response) => {
         if (!active) return;
 
+        const recovery = unreadPageRecovery(query.unreadOnly === "true", query.page ?? 1, response.meta.totalPages);
+        if (recovery !== null) {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("unreadOnly") === "true" && parseTaskWorkspaceUrl(params).page === query.page) {
+            if (recovery === 1) params.delete("page");
+            else params.set("page", String(recovery));
+            window.history.replaceState(null, "", pathname + (params.size ? "?" + params.toString() : ""));
+            return;
+          }
+        }
+
         setResult({
           key: requestKey,
-          revision: refreshKey,
+          revision: dataRefreshKey,
           data: response,
           error: null,
         });
@@ -567,7 +600,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
 
         setResult({
           key: requestKey,
-          revision: refreshKey,
+          revision: dataRefreshKey,
           data: null,
           error: error instanceof Error ? error.message : "Gagal memuat task.",
         });
@@ -576,7 +609,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
     return () => {
       active = false;
     };
-  }, [query, requestKey, refreshKey, searchPending, isBoard, isTimeline]);
+  }, [query, requestKey, dataRefreshKey, searchPending, isBoard, isTimeline, pathname]);
 
   const handleFiltersChange = (nextFilters: TaskToolbarFilters) => {
     navigateWorkspace(
@@ -705,7 +738,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
           </details>
         </section>
       )}
-      <div className="min-w-0 space-y-5" inert={bulkBusy}>
+      <div className="min-w-0 space-y-5" inert={bulkBusy} data-catha-task-read-block={bulkBusy || mutation.hasPending ? "" : undefined}>
         <div className="min-w-0 space-y-4">
           <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0 space-y-1">
@@ -842,7 +875,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
         )}
 
         {isTimeline ? (
-          <TaskTimelineWorkspace permissions={permissions} filters={filters} search={debouncedSearch} searchPending={searchPending} refreshKey={refreshKey} urlQuery={urlQuery} pathname={pathname}/>
+          <TaskTimelineWorkspace permissions={permissions} filters={filters} search={debouncedSearch} searchPending={searchPending} refreshKey={dataRefreshKey} urlQuery={urlQuery} pathname={pathname}/>
         ) : isBoard ? (
           searchPending ? (
             <div role="status" className="flex gap-4 overflow-hidden">
@@ -859,6 +892,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               key={JSON.stringify([
                 debouncedSearch,
                 filters.status,
+                filters.unreadOnly,
                 filters.priority,
                 filters.clientId,
                 filters.projectId,
@@ -867,7 +901,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               filters={filters}
               search={debouncedSearch}
               permissions={permissions}
-              refreshKey={refreshKey}
+              refreshKey={dataRefreshKey}
               disabled={mutation.hasPending || bulkBusy}
               onRefresh={refreshTasks}
             />
@@ -896,7 +930,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             </Button>
           </div>
         ) : view === "calendar" ? (
-          <TaskCalendar month={calendarMonth} tasks={tasks} catalog={customCatalog} permissions={permissions} disabled={bulkBusy || refreshing || mutation.hasPending} total={total} page={page} totalPages={totalPages} planningReady={validPlanningSummary(currentResult?.data?.meta.calendarSummary,total)} planningProjects={visibleProjects} planningAssignees={assignees} planningProjectId={quickProjectId} planningUserId={userId} planningOptionsLoading={isFilterLoading} queueQuery={query} queueRevision={refreshKey} onFirstPage={()=>changePage(1)} presentation={calendarPresentation} onPresentationChange={setCalendarPresentation} weekSelection={calendarWeekSelection} onWeekSelectionChange={setCalendarWeekSelection}/>
+          <TaskCalendar month={calendarMonth} tasks={tasks} catalog={customCatalog} permissions={permissions} disabled={bulkBusy || refreshing || mutation.hasPending} total={total} page={page} totalPages={totalPages} planningReady={validPlanningSummary(currentResult?.data?.meta.calendarSummary,total)} planningProjects={visibleProjects} planningAssignees={assignees} planningProjectId={quickProjectId} planningUserId={userId} planningOptionsLoading={isFilterLoading} queueQuery={query} queueRevision={dataRefreshKey} onFirstPage={()=>changePage(1)} presentation={calendarPresentation} onPresentationChange={setCalendarPresentation} weekSelection={calendarWeekSelection} onWeekSelectionChange={setCalendarWeekSelection}/>
         ) : view === "table" ? (
           <TaskTable
             customCatalog={customCatalog}
@@ -907,7 +941,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
             }}
             key={columnScope}
             userId={userId}
-            selectionKey={JSON.stringify([userId, urlQuery, refreshKey])}
+            selectionKey={JSON.stringify([userId, urlQuery, dataRefreshKey])}
             bulkDisabled={bulkBusy || refreshing || mutation.hasPending}
             onBulk={executeBulk}
             onFirstPage={page > 1 ? () => changePage(1) : undefined}

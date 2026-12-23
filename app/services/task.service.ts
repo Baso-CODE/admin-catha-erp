@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import { assertUnreadTaskPage, parseTaskReadResult, type TaskNotificationReadResult } from "@/lib/task-notification-read-contract";
 import type { CustomValue } from "./task-custom-fields.service";
 
 export type TaskStatus =
@@ -48,6 +49,8 @@ export interface TaskProject {
 }
 
 export interface TaskItem {
+  /** User-scoped unread task notifications; absent on older API or mutation payloads. */
+  unreadNotificationCount?: number;
   dependencySummary?: { visibleTotal: number; visibleUnfinished: number };
   recurringOccurrence?: { scheduledFor: string } | null;
   customFieldValues?: {fieldId:string;value:CustomValue}[];
@@ -139,6 +142,8 @@ export interface TaskSubtask {
 }
 
 export interface TaskDetail extends TaskItem {
+  /** Snapshot of the specific unread notifications returned with this task detail. */
+  notificationReadSnapshot?: { notificationIds: string[]; hasMore: boolean };
   recurringSchedule?: { id: string; name: string; status: string; recurrence: unknown } | null;
   supportsCommentMentions?: boolean;
   canCreateComments?: boolean;
@@ -158,6 +163,7 @@ export interface TaskListResponse {
   data: TaskItem[];
   meta: {
     calendarSummary?: CalendarPlanningSummary;
+    unreadOnly?: boolean;
     total: number;
     page: number;
     limit: number;
@@ -171,6 +177,7 @@ export interface TaskClientOption {
 }
 
 export interface TaskQuery {
+  unreadOnly?: "true";
   calendarMonth?: string;
   calendarUnscheduled?: "true";
   calendarSummary?: "true";
@@ -297,14 +304,26 @@ export const taskService = {
     return response.data;
   },
 
-  getTasks(query: TaskQuery = {}) {
-    return apiClient<TaskListResponse>(`/tasks${buildQuery(query)}`);
+  async getTasks(query: TaskQuery = {}) {
+    const response = await apiClient<TaskListResponse>(`/tasks${buildQuery(query)}`, { cache: "no-store" });
+    assertUnreadTaskPage(query.unreadOnly === "true", response.meta?.unreadOnly, response.data);
+    return response;
   },
 
   async getTaskById(id: string): Promise<TaskDetail> {
-    const response = await apiClient<ApiResponse<TaskDetail>>(`/tasks/${id}`);
+    const response = await apiClient<ApiResponse<TaskDetail>>(`/tasks/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (response.success !== true || !response.data) throw new Error("Detail task tidak valid.");
 
     return response.data;
+  },
+
+  async markNotificationSnapshotRead(id: string, notificationIds: readonly string[]): Promise<TaskNotificationReadResult> {
+    const response = await apiClient<unknown>(`/tasks/${encodeURIComponent(id)}/notification-read`, {
+      method: "PATCH",
+      cache: "no-store",
+      body: { notificationIds: [...notificationIds] },
+    });
+    return parseTaskReadResult(response, id, notificationIds.length);
   },
 
   async createTask(payload: CreateTaskPayload): Promise<TaskItem> {

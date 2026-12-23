@@ -10,6 +10,7 @@ export interface OverviewPeriod {
 }
 
 export interface OverviewTask {
+  unreadNotificationCount?: number;
   id: string;
   taskCode: string;
   title: string;

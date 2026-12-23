@@ -22,6 +22,7 @@ export type TaskViewMode = "table" | "board" | "list" | "calendar" | "timeline";
 
 export interface TaskToolbarFilters {
   search: string;
+  unreadOnly?: boolean;
   status: TaskStatus | "ALL";
   priority: TaskPriority | "ALL";
   projectId: string;
@@ -136,6 +137,16 @@ export function TaskToolbar({
               className="h-9 pl-8 text-sm"
             />
           </div>
+          <Button
+            type="button"
+            variant={filters.unreadOnly ? "secondary" : "outline"}
+            aria-pressed={!!filters.unreadOnly}
+            aria-label="Tampilkan hanya task dengan notifikasi belum dibaca"
+            title="Task dengan notifikasi pribadi yang belum dibaca"
+            onClick={() => updateFilter("unreadOnly", !filters.unreadOnly)}>
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" />
+            Unread
+          </Button>
           <Button
             type="button"
             variant="outline"
