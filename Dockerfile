@@ -18,15 +18,19 @@ COPY . .
 
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_AUTH_REFRESH_ENABLED
+# Public flags must reach Next.js at build time. Default OFF when not supplied.
+ARG NEXT_PUBLIC_ACCOUNT_BULK_INVITATION_ENABLED=false
 
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_AUTH_REFRESH_ENABLED=${NEXT_PUBLIC_AUTH_REFRESH_ENABLED}
+ENV NEXT_PUBLIC_ACCOUNT_BULK_INVITATION_ENABLED=${NEXT_PUBLIC_ACCOUNT_BULK_INVITATION_ENABLED}
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN test ! -e /app/.env \
     && test ! -e /app/.git \
     && test -n "$NEXT_PUBLIC_API_URL" \
-    && test "$NEXT_PUBLIC_AUTH_REFRESH_ENABLED" = "true"
+    && test "$NEXT_PUBLIC_AUTH_REFRESH_ENABLED" = "true" \
+    && (test "$NEXT_PUBLIC_ACCOUNT_BULK_INVITATION_ENABLED" = "true" || test "$NEXT_PUBLIC_ACCOUNT_BULK_INVITATION_ENABLED" = "false")
 
 # Persist Next.js build cache across code-only rebuilds on the same BuildKit builder.
 RUN --mount=type=cache,id=catha-admin-next-build-v1,target=/app/.next/cache,sharing=locked \

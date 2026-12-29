@@ -35,16 +35,16 @@ export function BulkInvitationPanel({roles,disabled,begin,finish}:Props){
   finally{setConfirmation(null);try{await finish();}finally{setSending(false);inFlight.current=false;}}
  }
  return <section className="space-y-4" aria-label="Undangan massal">
-  {!enabled&&<div role="status" className="rounded-md border border-dashed bg-muted/40 p-3 text-sm">Mode preview — pengiriman bulk belum diaktifkan. Tidak ada email yang dikirim.</div>}
+  {!enabled&&<div role="status" className="rounded-md border border-dashed bg-muted/40 p-3 text-sm">Pengiriman massal belum diaktifkan. Anda tetap dapat menyiapkan daftar dan memilih role akses tanpa mengirim email.</div>}
   <div className="space-y-2">
    <Label htmlFor="bulk-invite-paste">Daftar penerima</Label>
-   <p className="text-xs text-muted-foreground">Satu email per baris, maksimal 5. Jabatan boleh ditambahkan setelah email sebagai referensi saja.</p>
+   <p className="text-xs text-muted-foreground">Masukkan satu email per baris, maksimal 5. Lanjutkan untuk memilih role akses masing-masing penerima. Jabatan opsional hanya sebagai referensi.</p>
    <textarea id="bulk-invite-paste" rows={5} maxLength={MAX_PASTE} value={paste} disabled={disabled||frozen} onChange={e=>{setPaste(e.target.value);setRows([]);setError("");}} placeholder={"staff1@example.invalid Social Media\nstaff2@example.invalid Video Editor"} className="w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"/>
-   <Button type="button" variant="outline" disabled={disabled||frozen||!paste.trim()} onClick={preview}>Buat Preview</Button>
+   <Button type="button" variant="outline" disabled={disabled||frozen||!paste.trim()} onClick={preview}>Lanjut: Pilih Role Akses</Button>
   </div>
   {error&&<p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
   {!!rows.length&&<div className="space-y-3">
-   <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Preview penerima</h3><span className="text-xs text-muted-foreground">{rows.length} / 5 penerima</span></div>
+   <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Pilih role akses setiap penerima</h3><span className="text-xs text-muted-foreground">{rows.length} / 5 penerima</span></div>
    {!options.length&&<p role="alert" className="text-sm text-destructive">Tidak ada role yang tersedia untuk bulk.</p>}
    {rows.map((row,index)=><div key={row.id} className="space-y-2 rounded-lg border p-3">
     <div className="flex justify-between gap-2"><Label htmlFor={"bulk-email-"+row.id}>Email penerima {index+1}</Label><Button type="button" size="sm" variant="ghost" disabled={disabled||frozen} onClick={()=>setRows(prev=>prev.filter(r=>r.id!==row.id))}>Hapus</Button></div>
