@@ -9,6 +9,7 @@ import { LeadStatusBadge } from "../../components/lead-status-badge";
 
 interface LeadHeaderProps {
   lead: LeadItem;
+  canViewGuide?: boolean;
 }
 
 function formatCurrency(value?: number | string | null) {
@@ -25,15 +26,22 @@ function formatCurrency(value?: number | string | null) {
   }).format(amount);
 }
 
-export function LeadHeader({ lead }: LeadHeaderProps) {
+export function LeadHeader({ lead, canViewGuide = false }: LeadHeaderProps) {
   return (
     <div className="space-y-5">
-      <Button variant="ghost" size="default" asChild>
-        <Link href="/internal/crm">
-          <ArrowLeft className="mr-2 size-4" />
-          Kembali ke CRM
-        </Link>
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="ghost" size="default" asChild>
+          <Link href="/internal/crm">
+            <ArrowLeft className="mr-2 size-4" />
+            Kembali ke CRM
+          </Link>
+        </Button>
+        {canViewGuide && (
+          <Button asChild variant="outline">
+            <Link href="/internal/user-guide/crm-leads#detail-lead" prefetch={false} target="_blank" rel="noopener noreferrer" aria-label="Lihat Panduan (tab baru)">Lihat Panduan</Link>
+          </Button>
+        )}
+      </div>
 
       <div className="flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-3">

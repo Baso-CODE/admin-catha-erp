@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { RotateCcw } from "lucide-react";
+import Link from "next/link";
 
 import {
   ClientItem,
@@ -112,9 +113,16 @@ export default function ClientsPageClient({
           </p>
         </div>
 
-        <PermissionGuard permissions={permissions} required="client.create">
-          <CreateClientModal onSuccess={refreshList} />
-        </PermissionGuard>
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("client.read") && (
+            <Button asChild variant="outline">
+              <Link href="/internal/user-guide/clients-contracts" prefetch={false}>Lihat Panduan</Link>
+            </Button>
+          )}
+          <PermissionGuard permissions={permissions} required="client.create">
+            <CreateClientModal onSuccess={refreshList} />
+          </PermissionGuard>
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">

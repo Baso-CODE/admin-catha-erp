@@ -4,6 +4,7 @@ import { TaskDetail, taskService } from "@/app/services/task.service";
 import { taskReadCandidate, type TaskReadCandidate } from "@/lib/task-notification-read-contract";
 import { taskReadSession } from "@/lib/task-notification-read-events";
 import { useTaskNotificationRead } from "./use-task-notification-read";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,6 +156,11 @@ export function TaskDetailModal({
           <DialogDescription className="sr-only">
             Properti, diskusi, referensi, brief, dan aktivitas task.
           </DialogDescription>
+          {permissions.includes("task.read") && (
+            <Button asChild variant="outline" size="sm" className="self-start">
+              <Link href="/internal/user-guide/task-management#detail-task" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link>
+            </Button>
+          )}
           {isLoading && currentTask && (
             <p role="status" className="text-xs text-muted-foreground">
               Memperbarui detail task...

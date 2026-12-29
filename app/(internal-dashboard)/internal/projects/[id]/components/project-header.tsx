@@ -58,6 +58,11 @@ export function ProjectHeader({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
+      {permissions.includes("project.read") && (
+        <Button asChild variant="outline">
+          <Link href="/internal/user-guide/projects#detail-project" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link>
+        </Button>
+      )}
       {canOpenProjectTasks(permissions) && (
         <Button variant="outline" asChild><Link href={projectTaskHref(project.id)} prefetch={false}><ListChecks className="size-4" aria-hidden="true" /> Buka Task</Link></Button>
       )}

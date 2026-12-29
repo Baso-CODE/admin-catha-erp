@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 import {
   LeadListItem,
@@ -110,9 +112,16 @@ export default function CRMPageClient({ permissions }: CRMPageProps) {
           </p>
         </div>
 
-        <PermissionGuard permissions={permissions} required="crm.lead.create">
-          <CreateLeadModal onSuccess={loadCRMData} />
-        </PermissionGuard>
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("crm.lead.read") && (
+            <Button asChild variant="outline">
+              <Link href="/internal/user-guide/crm-leads" prefetch={false}>Lihat Panduan</Link>
+            </Button>
+          )}
+          <PermissionGuard permissions={permissions} required="crm.lead.create">
+            <CreateLeadModal onSuccess={loadCRMData} />
+          </PermissionGuard>
+        </div>
       </div>
 
       <LeadStatCards metrics={metrics} />

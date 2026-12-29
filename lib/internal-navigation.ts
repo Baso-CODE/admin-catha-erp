@@ -79,6 +79,7 @@ const groups: readonly InternalNavGroup[] = [
   {
     id: "support", label: "Support",
     items: [
+      { title: "Panduan Pengguna", href: "/internal/user-guide", icon: "knowledge", aliases: ["User Guide", "Tutorial", "Panduan ERP"] },
       { title: "Support Tickets", href: "/internal/support", icon: "support", permission: "client.read" },
       { title: "Security & Sessions", href: "/internal/security", icon: "shield", requiresSessionRefresh: true },
     ],
@@ -131,6 +132,13 @@ function detailLabel(path: string): string {
     "/internal/tasks/recurring": "Recurring Tasks",
     "/internal/quotations/new": "Tambah Quotation",
     "/internal/quotations/identity": "Quotation Identity",
+    "/internal/user-guide/quotation": "Quotation & Tanda Tangan",
+    "/internal/user-guide/crm-leads": "CRM & Leads",
+    "/internal/user-guide/clients-contracts": "Clients & Contracts",
+    "/internal/user-guide/master-data-workflow": "Master Data & Workflow",
+    "/internal/user-guide/projects": "Projects & Project Services",
+    "/internal/user-guide/task-management": "Task Management",
+    "/internal/user-guide/task-management-advanced": "Task Management Lanjutan",
     "/internal/finance/invoices/new": "Tambah Invoice",
     "/internal/finance/payments/new": "Tambah Pembayaran",
     "/internal/finance/recurring-billing/new": "Tambah Recurring Billing",

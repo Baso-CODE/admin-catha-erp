@@ -68,7 +68,7 @@ export default function LeadDetailClient({
 
   return (
     <div className="space-y-6">
-      <LeadHeader lead={lead} />
+      <LeadHeader lead={lead} canViewGuide={permissions.includes("crm.lead.read")} />
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="h-auto w-full justify-start gap-6 rounded-none border-b bg-transparent p-0">
           <TabsTrigger

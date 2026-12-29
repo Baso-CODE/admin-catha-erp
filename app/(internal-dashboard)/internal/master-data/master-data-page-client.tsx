@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { MasterServiceTable } from "./components/master-service-table";
@@ -28,14 +30,21 @@ export function MasterDataPageClient({
 
   return (
     <div className="min-w-0 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Master Data & Workflow
-        </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Master Data & Workflow
+          </h1>
 
-        <p className="text-sm text-muted-foreground">
-          Kelola kategori layanan, master service, dan workflow template.
-        </p>
+          <p className="text-sm text-muted-foreground">
+            Kelola kategori layanan, master service, dan workflow template.
+          </p>
+        </div>
+        {(canReadMasterService || canReadWorkflowTemplate) && (
+          <Button asChild variant="outline">
+            <Link href="/internal/user-guide/master-data-workflow" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link>
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue={defaultTab} className="space-y-6">
