@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { clientKpiReportService } from "@/app/services/client-kpi-report.service";
@@ -295,7 +296,7 @@ export default function ClientKpiPageClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Client KPI Report</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Client KPI Report</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#client-kpi" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="text-sm text-muted-foreground">
             Kinerja Client, repeat business, Project, dan kontribusi pembayaran
             terverifikasi.

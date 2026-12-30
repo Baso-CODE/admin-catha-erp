@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import {
   Loader2,
@@ -272,10 +273,10 @@ export default function SupportTicketsClient({ permissions }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <div className="flex flex-wrap items-center gap-2"><h1 className="flex items-center gap-2 text-2xl font-semibold">
             <MessageSquareText className="size-6" />
             Support Ticket Management
-          </h1>
+          </h1>{permissions.includes("client.read") && <Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/support-security#support-tickets" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button>}</div>
           <p className="text-sm text-muted-foreground">
             Pantau, tangani, dan balas permintaan bantuan client.
           </p>

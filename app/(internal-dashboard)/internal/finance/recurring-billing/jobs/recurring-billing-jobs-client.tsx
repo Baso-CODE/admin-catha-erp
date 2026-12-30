@@ -152,6 +152,8 @@ export default function RecurringBillingJobsClient({ permissions }: Props) {
             Pantau antrean invoice otomatis, kegagalan, dan proses retry.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#monitor-billing" prefetch={false}>Lihat Panduan</Link></Button>
         <Button
           variant="outline"
           disabled={loading}
@@ -159,6 +161,7 @@ export default function RecurringBillingJobsClient({ permissions }: Props) {
           <RefreshCw className="size-4" />
           Refresh
         </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

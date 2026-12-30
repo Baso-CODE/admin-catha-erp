@@ -170,7 +170,8 @@ export default function RecurringBillingPageClient({ permissions }: Props) {
             Kelola jadwal penagihan otomatis berdasarkan kontrak client.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("recurring_billing.read") && <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#recurring-overview" prefetch={false}>Lihat Panduan</Link></Button>}
           <Button
             variant="outline"
             disabled={loading}

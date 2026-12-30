@@ -106,7 +106,7 @@ function ExecutiveOverview({ user }: OverviewPageClientProps) {
     <header className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-48 space-y-1">
-          <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">Executive Dashboard</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">Executive Dashboard</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#dashboard-overview" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="break-words text-sm text-muted-foreground">Selamat datang, {user.name}. Ringkasan bisnis dan operasional sesuai hak akses Anda.</p>
         </div>
         <Button variant="outline" onClick={() => setRefresh(k => k + 1)}><RefreshCw className="size-4" aria-hidden="true" /> Refresh</Button>

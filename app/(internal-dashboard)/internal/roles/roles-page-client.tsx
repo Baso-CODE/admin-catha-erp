@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { roleService } from "@/app/services/role.service";
 import { PermissionGuard } from "@/components/shared/permission-guard";
@@ -38,9 +39,9 @@ export function RolesPageClient({ permissions }: RolesPageClientProps) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">
             Role & Permission Management
-          </h1>
+          </h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/administration#role-list" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
 
           <p className="text-sm text-muted-foreground">
             Kelola role, permission, dan access scope pengguna sistem.

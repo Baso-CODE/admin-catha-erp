@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { revenueReportService } from "@/app/services/revenue-report.service";
@@ -577,7 +578,7 @@ export default function RevenueReportPageClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Revenue Reporting</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Revenue Reporting</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#revenue-report" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="text-sm text-muted-foreground">
             Analisis Net Revenue berdasarkan Invoice dan Cash Collected
             berdasarkan Payment terverifikasi.

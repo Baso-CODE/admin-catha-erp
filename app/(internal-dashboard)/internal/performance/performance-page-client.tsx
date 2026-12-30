@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { ClientItem, clientService } from "@/app/services/client.service";
@@ -328,7 +330,7 @@ export default function PerformancePageClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Performance Integration</h1>
+        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Performance Integration</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#performance-integration" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
         <p className="mt-1 text-sm text-muted-foreground">
           Kelola koneksi platform marketing, account discovery, client mapping,
           sinkronisasi metrik, dan histori pekerjaan.

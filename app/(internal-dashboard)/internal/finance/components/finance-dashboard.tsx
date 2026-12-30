@@ -74,6 +74,7 @@ export function FinanceDashboard({ data }: FinanceDashboardProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#finance-overview" prefetch={false}>Lihat Panduan</Link></Button>
           <Button variant="outline" asChild>
             <Link href="/internal/finance/payments">
               <Wallet className="size-4" />

@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: "Panduan Pengguna", robots: { index: 
 export default async function UserGuidePage() {
   const user = await requireInternalUser();
   if (!user.isActive) redirect("/internal");
-  return <GuideIndex guides={getVisibleGuideSummaries(user.permissions)} />;
+  return <GuideIndex guides={getVisibleGuideSummaries(user.permissions, user.roles, true)} />;
 }

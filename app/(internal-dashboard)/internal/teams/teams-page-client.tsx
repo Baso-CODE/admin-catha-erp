@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 import { TeamTable } from "./components/team-table";
 
@@ -10,9 +12,9 @@ export function TeamsPageClient({ permissions }: TeamsPageClientProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">
           Team Management
-        </h1>
+        </h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/administration#team-management" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
 
         <p className="text-sm text-muted-foreground">
           Kelola struktur team dan anggota untuk mendukung akses data berbasis

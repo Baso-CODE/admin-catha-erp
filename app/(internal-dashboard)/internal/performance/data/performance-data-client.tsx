@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { performanceDataService } from "@/app/services/performance-data.service";
 import type { PerformanceDataRow } from "@/app/types/performance-data.type";
 import type { PerformancePlatform } from "@/app/types/performance.type";
@@ -43,7 +44,7 @@ export default function PerformanceDataClient() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Performance Data</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Performance Data</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#performance-data" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="text-sm text-muted-foreground">
             Data harian yang telah berhasil disinkronisasi dan memiliki mapping
             ERP.

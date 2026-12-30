@@ -184,7 +184,8 @@ export default function ProfitabilityDetailClient({ projectId }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#profit-metrik" prefetch={false}>Lihat Panduan</Link></Button>
           {currency && <Badge variant="secondary">{currency}</Badge>}
           <Button variant="outline" onClick={reload} disabled={loading}>
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />

@@ -128,12 +128,15 @@ export function AgingDashboard({ data }: AgingDashboardProps) {
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#ar-aging" prefetch={false}>Lihat Panduan</Link></Button>
         <Button variant="outline" asChild>
           <Link href="/internal/finance">
             <ArrowUpRight className="size-4" />
             Finance Overview
           </Link>
         </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

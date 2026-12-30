@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { ClientItem, clientService } from "@/app/services/client.service";
 import { financeReportService } from "@/app/services/finance-report.service";
@@ -173,11 +175,14 @@ export function FinanceReportCenter({ permissions }: FinanceReportCenterProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Finance Report Center</h1>
-        <p className="text-sm text-muted-foreground">
-          Unduh laporan keuangan berdasarkan data dan hak akses pengguna.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Finance Report Center</h1>
+          <p className="text-sm text-muted-foreground">
+            Unduh laporan keuangan berdasarkan data dan hak akses pengguna.
+          </p>
+        </div>
+        {(permissions.includes("invoice.read") || permissions.includes("payment.read")) && <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#riwayat-export" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button>}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
