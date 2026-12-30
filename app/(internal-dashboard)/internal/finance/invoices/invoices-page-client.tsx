@@ -112,6 +112,8 @@ export default function InvoicesPageClient({
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("invoice.read") && <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#invoice-list" prefetch={false}>Lihat Panduan</Link></Button>}
         <PermissionGuard permissions={permissions} required="invoice.create">
           <Button asChild>
             <Link href="/internal/finance/invoices/new">
@@ -120,6 +122,7 @@ export default function InvoicesPageClient({
             </Link>
           </Button>
         </PermissionGuard>
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">

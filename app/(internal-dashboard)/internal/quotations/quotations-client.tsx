@@ -106,6 +106,7 @@ export function QuotationsClient({ permissions }: { permissions: string[] }) {
           <p className="mt-1 text-sm text-muted-foreground">Kelola penawaran harga dan layanan untuk lead yang dapat Anda akses.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/quotation" prefetch={false}>Lihat Panduan</Link></Button>
           <Button type="button" size="icon" variant="outline" aria-label="Refresh quotation" title="Refresh quotation" onClick={refresh} disabled={loading || deleting}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /></Button>
           {canCreate && canReadLead && <Button type="button" aria-expanded={showCreate} onClick={() => setShowCreate((open) => !open)}><Plus className="size-4" />{showCreate ? "Tutup pilihan lead" : "Tambah Quotation"}</Button>}
         </div>

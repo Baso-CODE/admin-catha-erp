@@ -179,9 +179,9 @@ export function TeamDetailClient({
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
+              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">
                 {team.name}
-              </h1>
+              </h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/administration#team-management" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
 
               <Badge variant={team.isActive ? "default" : "secondary"}>
                 {team.isActive ? "Active" : "Inactive"}

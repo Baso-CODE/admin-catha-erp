@@ -62,6 +62,8 @@ export default async function RecurringBillingDetailPage({ params }: Props) {
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#recurring-overview" prefetch={false}>Lihat Panduan</Link></Button>
         <RecurringBillingActions
           id={billing.id}
           isActive={billing.isActive}
@@ -72,6 +74,7 @@ export default async function RecurringBillingDetailPage({ params }: Props) {
           }
           canEdit={!billing.lastRunDate}
         />
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

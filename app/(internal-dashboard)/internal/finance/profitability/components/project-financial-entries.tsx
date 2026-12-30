@@ -298,7 +298,8 @@ export default function ProjectFinancialEntries({
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#budget-cost-list" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button>
           <Button
             variant="outline"
             disabled={loading}

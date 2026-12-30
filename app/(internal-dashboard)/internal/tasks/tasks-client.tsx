@@ -25,6 +25,7 @@ import {
 } from "@/app/services/task-bulk.service";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import type {
@@ -750,6 +751,16 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               </p>
             </div>
             <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
+              {permissions.includes(TASK_PERMISSIONS.READ) && (
+                <Button asChild variant="outline">
+                  <Link href="/internal/user-guide/task-management" prefetch={false}>Lihat Panduan</Link>
+                </Button>
+              )}
+              {permissions.includes(TASK_PERMISSIONS.READ) && (
+                <Button asChild variant="outline">
+                  <Link href="/internal/user-guide/task-management-advanced" prefetch={false}>Panduan Lanjutan</Link>
+                </Button>
+              )}
               <Button
               type="button"
               variant="outline"

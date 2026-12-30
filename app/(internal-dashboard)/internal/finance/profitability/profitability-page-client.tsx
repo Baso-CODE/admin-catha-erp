@@ -124,6 +124,8 @@ export default function ProfitabilityPageClient() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#profitability-overview" prefetch={false}>Lihat Panduan</Link></Button>
         <Button
           variant="outline"
           disabled={loading}
@@ -131,6 +133,7 @@ export default function ProfitabilityPageClient() {
           <RefreshCw className="size-4" />
           Refresh
         </Button>
+        </div>
       </div>
 
       <div className="space-y-4">

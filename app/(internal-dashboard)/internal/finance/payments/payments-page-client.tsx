@@ -118,6 +118,8 @@ export default function PaymentsPageClient({
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("payment.read") && <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#payment-list" prefetch={false}>Lihat Panduan</Link></Button>}
         <PermissionGuard permissions={permissions} required="payment.create">
           <Button asChild>
             <Link href="/internal/finance/payments/new">
@@ -126,6 +128,7 @@ export default function PaymentsPageClient({
             </Link>
           </Button>
         </PermissionGuard>
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-card p-3 sm:p-4">

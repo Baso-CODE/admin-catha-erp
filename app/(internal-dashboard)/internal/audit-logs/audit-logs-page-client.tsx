@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { ChevronLeft, ChevronRight, History, Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -127,9 +128,9 @@ export default function AuditLogsPageClient() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">
             System Audit Logs
-          </h1>
+          </h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/administration#audit-logs" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
 
           <p className="text-sm text-muted-foreground">
             Rekam jejak seluruh aktivitas keamanan dan perubahan data penting

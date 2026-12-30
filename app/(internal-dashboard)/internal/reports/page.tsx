@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { requireInternalUser } from "@/app/lib/auth/require-internal-user";
 import { BarChart3, FolderKanban, TrendingUp, Users } from "lucide-react";
 import { Metadata } from "next";
@@ -58,9 +59,9 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">
           Reporting & Analytics
-        </h1>
+        </h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#dashboard-filter" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
         <p className="mt-1 text-sm text-muted-foreground">
           Pusat laporan operasional dan performa bisnis ERP Catha.
         </p>

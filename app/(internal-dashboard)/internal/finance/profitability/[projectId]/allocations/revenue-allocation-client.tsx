@@ -279,6 +279,8 @@ export default function RevenueAllocationClient({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/recurring-billing-profitability#revenue-allocation" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button>
         <Button
           variant="outline"
           disabled={loadingList || saving}
@@ -286,6 +288,7 @@ export default function RevenueAllocationClient({
           <RefreshCw className="size-4" />
           Refresh
         </Button>
+        </div>
       </div>
 
       <div className="rounded-xl border bg-card p-5">

@@ -49,18 +49,25 @@ export function ClientHeader({
           </div>
         </div>
 
-        <PermissionGuard permissions={permissions} required="client.update">
-          <EditClientModal
-            client={client}
-            onSuccess={onRefresh}
-            trigger={
-              <Button variant="outline" className="gap-2">
-                <Pencil className="size-4" />
-                Edit Client
-              </Button>
-            }
-          />
-        </PermissionGuard>
+        <div className="flex flex-wrap items-center gap-2">
+          {permissions.includes("client.read") && (
+            <Button asChild variant="outline">
+              <Link href="/internal/user-guide/clients-contracts#detail-client" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link>
+            </Button>
+          )}
+          <PermissionGuard permissions={permissions} required="client.update">
+            <EditClientModal
+              client={client}
+              onSuccess={onRefresh}
+              trigger={
+                <Button variant="outline" className="gap-2">
+                  <Pencil className="size-4" />
+                  Edit Client
+                </Button>
+              }
+            />
+          </PermissionGuard>
+        </div>
       </div>
     </div>
   );

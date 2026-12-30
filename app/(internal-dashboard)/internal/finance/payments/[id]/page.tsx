@@ -83,7 +83,10 @@ export default async function PaymentDetailPage({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#payment-list" prefetch={false}>Lihat Panduan</Link></Button>
         <PaymentActions payment={payment} permissions={user.permissions} />
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

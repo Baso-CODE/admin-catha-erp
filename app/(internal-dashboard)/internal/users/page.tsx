@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import {
   MoreHorizontal,
@@ -157,9 +158,9 @@ export default function UserManagementPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">
             User Management & Performance
-          </h1>
+          </h1>{actor?.permissions.includes("admin.user.read") && <Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/administration#user-management" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button>}</div>
 
           <p className="text-sm text-muted-foreground">
             Kelola akses staf internal agensi dan pantau metrik produktivitas

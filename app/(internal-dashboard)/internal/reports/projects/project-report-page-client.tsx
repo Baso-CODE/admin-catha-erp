@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { projectReportService } from "@/app/services/project-report.service";
@@ -456,7 +457,7 @@ export default function ProjectReportPageClient({ canViewFinancial }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Project Reporting</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Project Reporting</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#project-report" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="text-sm text-muted-foreground">
             Monitoring status, progres pekerjaan, deadline, dan performa
             Project.

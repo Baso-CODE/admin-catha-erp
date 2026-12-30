@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { teamWorkloadReportService } from "@/app/services/team-workload-report.service";
 import type {
@@ -363,7 +364,7 @@ export default function TeamWorkloadPageClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Team Workload Report</h1>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">Team Workload Report</h1><Button asChild variant="outline" size="sm"><Link href="/internal/user-guide/reports-analytics#workload-report" prefetch={false} target="_blank" rel="noopener noreferrer">Lihat Panduan</Link></Button></div>
           <p className="text-sm text-muted-foreground">
             Distribusi pekerjaan, penyelesaian Task, dan prioritas penanganan.
           </p>

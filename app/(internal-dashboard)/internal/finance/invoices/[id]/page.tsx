@@ -78,6 +78,8 @@ export default async function InvoiceDetailPage({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline"><Link href="/internal/user-guide/finance-billing#invoice-list" prefetch={false}>Lihat Panduan</Link></Button>
         {invoice.status === "DRAFT" &&
           user.permissions.includes("invoice.update") && (
             <Button asChild>
@@ -86,6 +88,7 @@ export default async function InvoiceDetailPage({
               </Link>
             </Button>
           )}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
