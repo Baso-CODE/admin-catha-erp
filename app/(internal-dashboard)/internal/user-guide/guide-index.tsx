@@ -12,7 +12,7 @@ export function GuideIndex({ guides }: { guides: GuideSummary[] }) {
   const [query, setQuery] = useState("");
   const visible = searchGuides(guides, query);
   return (
-    <div className="mx-auto w-full min-w-0  space-y-7">
+    <div className="mx-auto w-full min-w-0 space-y-7">
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Panduan Pengguna
