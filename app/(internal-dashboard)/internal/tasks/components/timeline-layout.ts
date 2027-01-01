@@ -1,3 +1,4 @@
+import {taskAssigneeIds,taskAssigneeLabel} from "@/app/services/task-assignees";
 import {timelineBar} from '@/app/services/timeline-contract-shared';
 import type {TimelineEdge,TimelineTask} from '@/app/services/task-timeline.service';
 export type GroupMode='none'|'project'|'assignee'|'status';
@@ -6,7 +7,7 @@ export const DAY_WIDTH={day:52,week:30,month:16} as const;
 export type LayoutRow={kind:'group';key:string;label:string;count:number;top:number;height:number}|{kind:'task';key:string;task:TimelineTask;top:number;height:number};
 export function timelineRows(tasks:readonly TimelineTask[],group:GroupMode){
  const buckets=new Map<string,{label:string;tasks:TimelineTask[]}>();
- for(const t of tasks){const [key,label]=group==='project'?[t.projectId,t.project.name]:group==='assignee'?[t.assignee?.id??'unassigned',t.assignee?.name??'Unassigned']:group==='status'?[t.status,t.status.replace(/_/g,' ')]:['all','All tasks'];let b=buckets.get(key);if(!b){b={label,tasks:[]};buckets.set(key,b);}b.tasks.push(t);}
+ for(const t of tasks){const [key,label]=group==='project'?[t.projectId,t.project.name]:group==='assignee'?[taskAssigneeIds(t).join(',')||'unassigned',taskAssigneeLabel(t)]:group==='status'?[t.status,t.status.replace(/_/g,' ')]:['all','All tasks'];let b=buckets.get(key);if(!b){b={label,tasks:[]};buckets.set(key,b);}b.tasks.push(t);}
  let top=0;const rows:LayoutRow[]=[];
  const ordered=[...buckets.entries()].sort(([a,x],[b,y])=>x.label.localeCompare(y.label)||a.localeCompare(b));
  for(const [key,b] of ordered){if(group!=='none'){rows.push({kind:'group',key:'group:'+key,label:b.label,count:b.tasks.length,top,height:GROUP_HEIGHT});top+=GROUP_HEIGHT;}

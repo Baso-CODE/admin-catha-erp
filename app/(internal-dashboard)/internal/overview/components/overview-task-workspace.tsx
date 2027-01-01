@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 
 import { ArrowUpRight, CalendarDays, ClipboardList } from "lucide-react";
 import Link from "next/link";
@@ -72,7 +73,7 @@ function TaskRow({ task, todayStart, permissions }: TaskRowProps) {
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-muted-foreground">
-                {task.assignee?.name ?? "Unassigned"}
+                {taskAssigneeLabel(task)}
               </span>
 
               <Badge

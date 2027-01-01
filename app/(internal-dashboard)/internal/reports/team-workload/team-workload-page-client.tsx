@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import Link from "next/link";
 
 import { teamWorkloadReportService } from "@/app/services/team-workload-report.service";
@@ -656,7 +657,7 @@ export default function TeamWorkloadPageClient() {
                       </td>
                       <td className="p-3">{item.project.name}</td>
                       <td className="p-3">
-                        {item.assignee?.name ?? "Unassigned"}
+                        {taskAssigneeLabel(item)}
                       </td>
                       <td className="p-3">
                         {item.status.replaceAll("_", " ")}

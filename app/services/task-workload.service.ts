@@ -1,6 +1,6 @@
 import {apiClient} from '@/lib/api';
 export type ResourceValue={minutes:number|null;revision:number};
-export type EffortEntry=ResourceValue&{id:string;taskCode:string;title:string;canEdit:boolean;kind:string;project:{id:string;name:string};status:string;updatedAt:string;startDate:string|null;dueDate:string|null;dailyActive:boolean[];dailyMinutes:number[]};
+export type EffortEntry=ResourceValue&{id:string;taskCode:string;title:string;canEdit:boolean;assignedMinutes?:number|null;assignmentCount?:number;kind:string;project:{id:string;name:string};status:string;updatedAt:string;startDate:string|null;dueDate:string|null;dailyActive:boolean[];dailyMinutes:number[]};
 export type WorkloadRow={assigneeId:string|null;name:string;daily:number[];scheduled:number;partial:number;unscheduled:number;invalid:number;peak:number;taskDays:number;minutes:number[];unknown:number[];unallocated:number;capacity:(number|null)[];percent:(number|null)[];capacitySetting:ResourceValue|null;entries:EffortEntry[]};
 export type WorkloadResult={from:string;to:string;days:string[];fullCapacity:boolean;canAllocate:boolean;rows:WorkloadRow[];totals:{scheduled:number;partial:number;unscheduled:number;invalid:number;taskDays:number}};
 export type WorkloadQuery={from:string;to:string;projectId:string};

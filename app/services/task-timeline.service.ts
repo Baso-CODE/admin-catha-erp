@@ -1,7 +1,8 @@
 import {apiClient} from '@/lib/api';
 import {assertUnreadTaskPage} from '@/lib/task-notification-read-contract';
 import type {TaskPriority,TaskStatus} from './task.service';
-export interface TimelineTask {unreadNotificationCount?:number;id:string;taskCode:string;title:string;status:TaskStatus;priority:TaskPriority;updatedAt:string;canSchedule:boolean;startDate:string|null;dueDate:string|null;projectId:string;project:{id:string;name:string;projectCode:string};assignee:{id:string;name:string}|null;}
+export interface TimelineTask {unreadNotificationCount?:number;id:string;taskCode:string;title:string;status:TaskStatus;priority:TaskPriority;updatedAt:string;canSchedule:boolean;startDate:string|null;dueDate:string|null;projectId:string;project:{id:string;name:string;projectCode:string};assignments?: {userId:string;user:{id:string;name:string}}[];
+assignee:{id:string;name:string}|null;}
 export interface TimelineEdge {id:string;kind:string;sourceTaskId:string;targetTaskId:string;}
 export interface TimelinePage {unreadOnly?:boolean;rows:TimelineTask[];edges:TimelineEdge[];dependenciesAvailable:boolean;edgesTruncated:boolean;nextCursor:string|null;}
 export type TimelineQuery={unreadOnly?:"true";from:string;to:string;projectId:string;status:string;priority?:string;assigneeId?:string;clientId?:string;search:string;mode:'scheduled'|'unscheduled';cursor:string;};

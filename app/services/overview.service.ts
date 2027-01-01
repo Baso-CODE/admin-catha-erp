@@ -25,6 +25,7 @@ export interface OverviewTask {
     projectCode: string;
   };
 
+assignments?: {userId:string;user:{id:string;name:string}}[];
   assignee: {
     id: string;
     name: string;

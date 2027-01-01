@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
 import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
@@ -157,7 +158,7 @@ function BoardCard({ task, permissions, canManage, onMove }: BoardCardProps) {
           <UserRound className="size-3.5" aria-hidden="true" />
 
           <span className="truncate">
-            {task.assignee?.name ?? "Unassigned"}
+            {taskAssigneeLabel(task)}
           </span>
         </div>
 

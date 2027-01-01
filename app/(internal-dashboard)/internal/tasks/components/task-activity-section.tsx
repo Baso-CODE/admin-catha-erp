@@ -147,7 +147,7 @@ function getChangedFields(
   const fields = [
     "title",
     "description",
-    "assigneeId",
+    ...(Array.isArray(before.assigneeIds)&&Array.isArray(after.assigneeIds)?["assigneeIds"]:["assigneeId"]),
     "parentTaskId",
     "priority",
     "status",
@@ -155,7 +155,7 @@ function getChangedFields(
     "dueDate",
   ];
 
-  return fields.filter((field) => before[field] !== after[field]);
+  return fields.filter((field) => field==="assigneeIds"?JSON.stringify(before[field])!==JSON.stringify(after[field]):before[field]!==after[field]);
 }
 
 export function TaskActivitySection({ taskId }: TaskActivitySectionProps) {
@@ -428,8 +428,9 @@ export function TaskActivitySection({ taskId }: TaskActivitySectionProps) {
                               label = "Deskripsi";
                               break;
 
+                            case "assigneeIds":
                             case "assigneeId":
-                              label = "Assignee";
+                              label = "Assignees";
 
                               beforeValue =
                                 before?.["assigneeName"] ?? "Tidak ada";

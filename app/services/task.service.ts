@@ -48,6 +48,8 @@ export interface TaskProject {
   projectManagerId: string;
 }
 
+export type TaskAssignment={userId:string;user:{id:string;name:string;email?:string}};
+
 export interface TaskItem {
   /** User-scoped unread task notifications; absent on older API or mutation payloads. */
   unreadNotificationCount?: number;
@@ -70,6 +72,7 @@ export interface TaskItem {
   createdAt: string;
   updatedAt: string;
   project: TaskProject;
+  assignments?: TaskAssignment[];
   assignee?: TaskAssignee | null;
   parentTask?: {
     id: string;
@@ -134,6 +137,7 @@ export interface TaskSubtask {
   position: number;
   startDate?: string | null;
   dueDate?: string | null;
+  assignments?: TaskAssignment[];
   assignee?: TaskAssignee | null;
   _count?: {
     subtasks: number;
@@ -200,6 +204,7 @@ export interface TaskQuery {
 }
 
 export interface CreateTaskPayload {
+  assigneeIds?: string[];
   publicationDate?: string;
   templateId?: string;
   templateVersion?: string;
@@ -216,6 +221,7 @@ export interface CreateTaskPayload {
 }
 
 export interface UpdateTaskPayload {
+  assigneeIds?: string[];
   brief?: string | null;
   briefDocument?: unknown;
   referenceUrls?: string[];
@@ -324,6 +330,12 @@ export const taskService = {
       body: { notificationIds: [...notificationIds] },
     });
     return parseTaskReadResult(response, id, notificationIds.length);
+  },
+
+  async duplicateTask(id: string, payload: {title:string;expectedUpdatedAt:string;requestId:string;omitBriefImages:boolean}): Promise<TaskItem> {
+    const response=await apiClient<ApiResponse<TaskItem>>(`/tasks/${encodeURIComponent(id)}/duplicate`,{method:"POST",body:payload});
+    if(response.success!==true||response.data?.id!==payload.requestId)throw Error("Hasil duplicate tidak valid. Coba ulang dengan request yang sama.");
+    return response.data;
   },
 
   async createTask(payload: CreateTaskPayload): Promise<TaskItem> {

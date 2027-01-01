@@ -107,9 +107,9 @@ export function TaskList({
                   options={assignees}
                   canEdit={canAssign}
                   disabled={pending}
-                  onChange={(assigneeId) =>
+                  onChange={(assigneeIds) =>
                     void save(originalTask, {
-                      assigneeId,
+                      assigneeIds,
                     })
                   }
                 />

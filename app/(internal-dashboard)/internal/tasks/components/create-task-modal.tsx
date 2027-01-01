@@ -1,4 +1,5 @@
 "use client";
+import {TaskAssigneePicker} from "./task-assignee-picker";
 
 import { useQuickCreateRequest } from "@/hooks/use-quick-create-request";
 import { FormDialogContent, FormDialogHeader, FormDialogBody, FormDialogFooter, FormReferenceStatus } from "@/components/ui/form-dialog";
@@ -57,7 +58,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [projectId, setProjectId] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [status, setStatus] = useState<TaskStatus>("TODO");
   const [dueDate, setDueDate] = useState("");
@@ -135,7 +136,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
     setTitle("");
     setDescription("");
     setProjectId("");
-    setAssigneeId("");
+    setAssigneeIds([]);
     setPriority("MEDIUM");
     setStatus("TODO");
     setDueDate("");
@@ -170,7 +171,7 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
         title: normalizedTitle,
         description: description.trim() || undefined,
         projectId,
-        assigneeId: assigneeId || undefined,
+        assigneeIds: assigneeIds.length?assigneeIds:undefined,
         priority,
         status,
         dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
@@ -323,32 +324,9 @@ export function CreateTaskModal({ onSuccess }: CreateTaskModalProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="task-assignee">Assignee</Label>
+              <Label htmlFor="task-assignee">Assignees</Label>
 
-              <Select
-                value={assigneeId}
-                onValueChange={setAssigneeId}
-                disabled={isSubmitting||templateLoading||optionsLoading||referenceError}>
-                <SelectTrigger
-                  id="task-assignee"
-                  className="w-full min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate">
-                  <SelectValue placeholder="Pilih assignee" />
-                </SelectTrigger>
-
-                <SelectContent>
-                  {users.length > 0 ? (
-                    users.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        {user.name} - {user.email}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="__empty" disabled>
-                      Tidak ada user yang eligible
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+              <TaskAssigneePicker value={assigneeIds} onChange={setAssigneeIds} options={users.map(u=>({value:u.id,label:u.name+" · "+u.email}))} disabled={isSubmitting||templateLoading||optionsLoading||referenceError}/>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

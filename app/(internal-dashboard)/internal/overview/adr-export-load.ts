@@ -1,3 +1,4 @@
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import { revenueReportService } from '@/app/services/revenue-report.service';
 import { projectReportService } from '@/app/services/project-report.service';
 import { teamWorkloadReportService } from '@/app/services/team-workload-report.service';
@@ -58,7 +59,7 @@ export async function loadExport(kind:ReportKind,f:DashboardFilters,permissions:
  case 'workload-issues':{
   const r=(await teamWorkloadReportService.getIssues({...task,issueType:'ALL'})).data;
   columns=[col('Task'),col('Code'),col('Project'),col('Assignee'),col('Status'),col('Priority'),col('Due date'),col('Primary issue'),col('Issue tags'),col('Days until due',true)];
-  rows=r.data.map(x=>row([x.title,x.taskCode,x.project.name,x.assignee?.name??null,x.status,x.priority,x.dueDate,x.primaryIssue,x.issueTags.join('; '),n(x.daysUntilDue)],permissions.includes('project.read')?projectHref(x.project.id):undefined));coverage=pageCoverage(r.data.length,r.meta.total,'task')+` As of ${r.asOfDate} (${r.timezone}).`;break;
+  rows=r.data.map(x=>row([x.title,x.taskCode,x.project.name,taskAssigneeLabel(x),x.status,x.priority,x.dueDate,x.primaryIssue,x.issueTags.join('; '),n(x.daysUntilDue)],permissions.includes('project.read')?projectHref(x.project.id):undefined));coverage=pageCoverage(r.data.length,r.meta.total,'task')+` As of ${r.asOfDate} (${r.timezone}).`;break;
  }
  case 'capacity':{
   const r=await getTaskWorkload({from:f.dateFrom,to:f.dateTo,projectId:f.projectId});

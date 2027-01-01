@@ -30,7 +30,7 @@ export function TaskBulkToolbar({ selected, assignees, canUpdate, canAssign, can
   const actions: { id: ActionName; label: string; allowed: boolean }[] = [
     { id: "status", label: "Ubah status", allowed: canUpdate },
     { id: "priority", label: "Ubah priority", allowed: canUpdate },
-    { id: "assignee", label: "Ubah assignee", allowed: canAssign },
+    { id: "assignee", label: "Ubah assignee tunggal", allowed: canAssign },
     { id: "deadline", label: "Ubah deadline", allowed: canUpdate },
     { id: "delete", label: "Hapus task", allowed: canDelete },
   ];
@@ -56,7 +56,7 @@ export function TaskBulkToolbar({ selected, assignees, canUpdate, canAssign, can
       case "assignee":
         if (value !== "__unassigned" && !assignees.some((option) => option.value === value)) return;
         payload = { action, value: value === "__unassigned" ? null : value };
-        description = payload.value === null ? "Assignee akan dihapus." : `Assignee menjadi ${assignees.find((option) => option.value === value)?.label}.`; break;
+        description = payload.value === null ? "Assignee tunggal akan dihapus. Task dengan beberapa assignee harus diedit satu per satu." : `Assignee menjadi ${assignees.find((option) => option.value === value)?.label}.`; break;
       case "deadline":
         payload = { action, value: clearDeadline ? null : value };
         description = clearDeadline ? "Deadline akan dihapus." : `Deadline menjadi ${value}.`; break;
