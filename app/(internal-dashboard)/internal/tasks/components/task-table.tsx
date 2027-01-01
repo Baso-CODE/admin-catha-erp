@@ -271,7 +271,7 @@ export function TaskTable({
             options={assignees}
             canEdit={canAssign}
             disabled={pending}
-            onChange={(assigneeId) => void save(originalTask, { assigneeId })}
+            onChange={(assigneeIds) => void save(originalTask, { assigneeIds })}
           />
         );
       case "startDate":

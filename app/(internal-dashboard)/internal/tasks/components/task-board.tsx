@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
 import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
@@ -145,7 +146,7 @@ function SortableTaskCard({
                   <UserRound className="size-3.5" />
 
                   <span className="truncate">
-                    {task.assignee?.name ?? "Unassigned"}
+                    {taskAssigneeLabel(task)}
                   </span>
                 </div>
 

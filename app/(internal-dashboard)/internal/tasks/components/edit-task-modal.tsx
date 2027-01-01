@@ -1,4 +1,6 @@
 "use client";
+import {taskAssigneeIds,taskAssigneeMembers,sameAssigneeIds} from "@/app/services/task-assignees";
+import {TaskAssigneePicker} from "./task-assignee-picker";
 
 import { AdminDatePicker } from "@/components/ui/admin-date-picker";
 import { projectService } from "@/app/services/project.service";
@@ -51,7 +53,7 @@ export function EditTaskModal({
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [projectId] = useState(task.projectId);
-  const [assigneeId, setAssigneeId] = useState(task.assigneeId ?? "");
+  const [assigneeIds,setAssigneeIds]=useState<string[]>(taskAssigneeIds(task));
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [dueDate, setDueDate] = useState(
@@ -100,7 +102,7 @@ export function EditTaskModal({
 
     setTitle(task.title);
     setDescription(task.description ?? "");
-    setAssigneeId(task.assigneeId ?? "");
+    setAssigneeIds(taskAssigneeIds(task));
     setPriority(task.priority);
     setStatus(task.status);
     setDueDate(
@@ -129,7 +131,7 @@ export function EditTaskModal({
       await taskService.updateTask(task.id, {
         title: title.trim(),
         description: description.trim(),
-        assigneeId: assigneeId || null,
+        ...(!sameAssigneeIds(assigneeIds,taskAssigneeIds(task))?{assigneeIds,expectedUpdatedAt:task.updatedAt}:{}),
         priority,
         status,
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
@@ -140,7 +142,7 @@ export function EditTaskModal({
       onSuccess?.();
     } catch (error) {
       console.error(error);
-      toast.error("Gagal memperbarui task");
+      toast.error(error instanceof Error?error.message:"Gagal memperbarui task");
     } finally {
       setIsSubmitting(false);
     }
@@ -196,25 +198,8 @@ export function EditTaskModal({
           </div>
 
           <div className="space-y-2">
-            <Label>Assignee</Label>
-            <Select value={assigneeId} onValueChange={setAssigneeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih assignee" />
-              </SelectTrigger>
-              <SelectContent>
-                {users.length > 0 ? (
-                  users.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.name} - {user.email}
-                    </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="__empty" disabled>
-                    Tidak ada user yang eligible
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
+            <Label>Assignees</Label>
+            <TaskAssigneePicker value={assigneeIds} onChange={setAssigneeIds} options={[...users.map(u=>({value:u.id,label:u.name+" · "+u.email})),...taskAssigneeMembers(task).filter(u=>!users.some(x=>x.id===u.id)).map(u=>({value:u.id,label:u.name}))]} disabled={isSubmitting}/>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

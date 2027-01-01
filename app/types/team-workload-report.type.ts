@@ -104,6 +104,7 @@ export type WorkloadIssueItem = {
   dueDate: string | null;
   createdAt: string;
   project: TeamWorkloadProject;
+assignments?: {userId:string;user:{id:string;name:string}}[];
   assignee: TeamWorkloadUser | null;
   daysUntilDue: number | null;
   primaryIssue: Exclude<WorkloadIssueType, "ALL"> | null;

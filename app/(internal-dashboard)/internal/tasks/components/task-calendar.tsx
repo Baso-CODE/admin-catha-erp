@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import { TaskRecurringIndicator } from "./task-recurring-indicator";
 import { TaskDependencyIndicator } from "./task-dependency-indicator";
 
@@ -101,7 +102,7 @@ export function TaskCalendar({month,tasks,catalog,permissions,disabled,total,pag
               <TaskDetailModal taskId={task.id} permissions={permissions} trigger={<button type="button" disabled={disabled} className="flex w-full min-w-0 items-start gap-1.5 text-left text-xs font-medium hover:underline"><TaskUnreadIndicator count={task.unreadNotificationCount}/><span className="min-w-0 break-words [overflow-wrap:anywhere]">{task.title}</span></button>}/>
               <p className="break-words text-[10px] text-muted-foreground">{task.taskCode} · {task.status.replaceAll("_"," ")}</p>
               <TaskRecurringIndicator task={task}/> <TaskDependencyIndicator task={task}/>
-              <p className="break-words text-[10px] [overflow-wrap:anywhere]">{task.project?.name??"—"} · {task.assignee?.name??"Unassigned"}</p>
+              <p className="break-words text-[10px] [overflow-wrap:anywhere]">{task.project?.name??"—"} · {taskAssigneeLabel(task)}</p>
               {platform&&<p className="break-words text-[10px] text-muted-foreground [overflow-wrap:anywhere]">{display(platform,valueFor(task,platform))}</p>}
               {category&&<p className="break-words text-[10px] text-muted-foreground [overflow-wrap:anywhere]">{display(category,valueFor(task,category),platform)}</p>}
               {canUpdate&&<CalendarScheduleAction task={task} actions={actions}/>}

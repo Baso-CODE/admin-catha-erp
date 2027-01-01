@@ -1,4 +1,5 @@
 'use client';
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 import {useEffect,useMemo,useState} from 'react';
 import {CalendarDays,ChevronLeft,ChevronRight,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -26,7 +27,7 @@ function TimelinePanel({permissions,projects,initialProjectId}:{permissions:stri
  const apply=()=>{try{dateRange(draft.from,draft.to);setFormError('');clearPage();setTrail([]);setQuery({...draft,cursor:''});}catch(e){setFormError(e instanceof Error?e.message:'Tanggal tidak valid.');}};
  const next=()=>{if(!result?.nextCursor)return;clearPage();setTrail(t=>[...t,query.cursor]);setQuery(q=>({...q,cursor:result.nextCursor!}));};
  const previous=()=>{if(!trail.length)return;clearPage();setQuery(q=>({...q,cursor:trail[trail.length-1]}));setTrail(t=>t.slice(0,-1));};
- function taskLabel(t:TimelineTask){return <div className="min-w-0 space-y-1"><TaskDetailModal taskId={t.id} permissions={permissions} trigger={<button type="button" className="block w-full truncate text-left text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring" title={t.title}>{t.title}</button>}/><p className="truncate text-xs text-muted-foreground" title={`${t.taskCode} · ${t.project.name}`}>{t.taskCode} · {t.project.name}</p><p className="truncate text-xs text-muted-foreground">{t.assignee?.name??'Unassigned'} · {t.status}</p></div>;}
+ function taskLabel(t:TimelineTask){return <div className="min-w-0 space-y-1"><TaskDetailModal taskId={t.id} permissions={permissions} trigger={<button type="button" className="block w-full truncate text-left text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring" title={t.title}>{t.title}</button>}/><p className="truncate text-xs text-muted-foreground" title={`${t.taskCode} · ${t.project.name}`}>{t.taskCode} · {t.project.name}</p><p className="truncate text-xs text-muted-foreground">{taskAssigneeLabel(t)} · {t.status}</p></div>;}
  return <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto">
  <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault();apply();}}>
  <label className="flex flex-col gap-1 text-xs">Dari<input type="date" className={field} value={draft.from} onChange={e=>setDraft(p=>({...p,from:e.target.value}))}/></label><label className="flex flex-col gap-1 text-xs">Sampai<input type="date" className={field} value={draft.to} onChange={e=>setDraft(p=>({...p,to:e.target.value}))}/></label>

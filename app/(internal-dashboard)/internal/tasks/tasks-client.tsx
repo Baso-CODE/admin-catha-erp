@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeIds,sameAssigneeIds} from "@/app/services/task-assignees";
 
 import { projectService } from "@/app/services/project.service";
 
@@ -411,7 +412,7 @@ export function TasksClient({ permissions, userId }: TasksClientProps) {
               // Tunggu GET berikutnya menentukan apakah
               // task masih boleh muncul dalam workspace.
               if (
-                (task.assigneeId ?? null) !== (updatedTask.assigneeId ?? null)
+                !sameAssigneeIds(taskAssigneeIds(task),taskAssigneeIds(updatedTask))
               ) {
                 return [];
               }

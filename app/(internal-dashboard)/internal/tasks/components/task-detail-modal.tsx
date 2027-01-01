@@ -1,4 +1,5 @@
 "use client";
+import {taskAssigneeLabel} from "@/app/services/task-assignees";
 
 import { TaskDetail, taskService } from "@/app/services/task.service";
 import { taskReadCandidate, type TaskReadCandidate } from "@/lib/task-notification-read-contract";
@@ -26,6 +27,7 @@ import { TaskBriefSection } from "./task-brief-section";
 import { TaskChecklistSection } from "./task-checklist-section";
 import { TaskCommentSection } from "./task-comment-section";
 import { TaskCustomFieldsSection } from "./task-custom-fields-section";
+import { TaskDuplicateAction } from "./task-duplicate-action";
 import { TaskDependencyGraph } from "./task-dependency-graph";
 import { TaskDependencySection } from "./task-dependency-section";
 import { TaskProofPanel } from "./task-proof-panel";
@@ -194,6 +196,9 @@ export function TaskDetailModal({
             ref={detailRef}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8">
             <div className="mx-auto min-w-0 max-w-full space-y-6">
+              {!loadError&&["task.read","task.create","task.update"].every(permission=>permissions.includes(permission))&&(
+                <TaskDuplicateAction key={currentTask.id} task={currentTask} onOpenTask={id=>{if(openRef.current)openLinked(id);}}/>
+              )}
               <section
                 aria-label="Task properties"
                 className="space-y-2 text-sm">
@@ -221,7 +226,7 @@ export function TaskDetailModal({
                     Assignee
                   </span>
                   <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                    {currentTask.assignee?.name ?? "Unassigned"}
+                    {taskAssigneeLabel(currentTask)}
                   </span>
                 </div>
                 <div className="grid grid-cols-[105px_minmax(0,1fr)] items-center gap-3">

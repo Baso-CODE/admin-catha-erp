@@ -13,7 +13,7 @@ import {
 
 export type InlineTaskPatch = Pick<
   UpdateTaskPayload,
-  "title" | "status" | "priority" | "assigneeId" | "startDate" | "dueDate"
+  "title" | "status" | "priority" | "assigneeId" | "assigneeIds" | "startDate" | "dueDate"
 >;
 
 interface UseTaskInlineUpdateOptions {
@@ -45,7 +45,7 @@ export function useTaskInlineUpdate({
       return false;
     }
 
-    if (patch.assigneeId !== undefined && !canAssign) {
+    if ((patch.assigneeId !== undefined||patch.assigneeIds!==undefined) && !canAssign) {
       toast.error("Anda tidak memiliki izin untuk mengubah assignee.");
 
       return false;
@@ -72,7 +72,7 @@ export function useTaskInlineUpdate({
 
     // Assignment menunggu response server agar
     // assigneeId dan relasi assignee tetap konsisten.
-    if (patch.assigneeId === undefined) {
+    if (patch.assigneeId === undefined&&patch.assigneeIds===undefined) {
       setOptimistic((current) => ({
         ...current,
         [task.id]: patch,
@@ -80,7 +80,7 @@ export function useTaskInlineUpdate({
     }
 
     try {
-      const updated = await taskService.updateTask(task.id, patch);
+      const updated = await taskService.updateTask(task.id,{...patch,...(patch.assigneeIds!==undefined?{expectedUpdatedAt:task.updatedAt}:{})});
 
       onCommitted(updated);
 
