@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
+import { Loader2, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 const changePasswordSchema = z
@@ -44,9 +44,6 @@ type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
 export function ChangePasswordForm() {
   const [loading, setLoading] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -112,30 +109,13 @@ export function ChangePasswordForm() {
           <div className="space-y-2">
             <Label htmlFor="currentPassword">Password Saat Ini</Label>
 
-            <div className="relative">
-              <Input
-                id="currentPassword"
-                type={showCurrentPassword ? "text" : "password"}
-                autoComplete="current-password"
-                disabled={loading}
-                className="pr-10"
-                {...register("currentPassword")}
-              />
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={loading}
-                className="absolute right-0 top-0 h-full"
-                onClick={() => setShowCurrentPassword((current) => !current)}>
-                {showCurrentPassword ? (
-                  <EyeOff className="size-4" />
-                ) : (
-                  <Eye className="size-4" />
-                )}
-              </Button>
-            </div>
+            <PasswordInput
+              id="currentPassword"
+              passwordLabel="password saat ini"
+              autoComplete="current-password"
+              disabled={loading}
+              {...register("currentPassword")}
+            />
 
             {errors.currentPassword && (
               <p className="text-xs text-destructive">
@@ -147,30 +127,13 @@ export function ChangePasswordForm() {
           <div className="space-y-2">
             <Label htmlFor="newPassword">Password Baru</Label>
 
-            <div className="relative">
-              <Input
-                id="newPassword"
-                type={showNewPassword ? "text" : "password"}
-                autoComplete="new-password"
-                disabled={loading}
-                className="pr-10"
-                {...register("newPassword")}
-              />
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={loading}
-                className="absolute right-0 top-0 h-full"
-                onClick={() => setShowNewPassword((current) => !current)}>
-                {showNewPassword ? (
-                  <EyeOff className="size-4" />
-                ) : (
-                  <Eye className="size-4" />
-                )}
-              </Button>
-            </div>
+            <PasswordInput
+              id="newPassword"
+              passwordLabel="password baru"
+              autoComplete="new-password"
+              disabled={loading}
+              {...register("newPassword")}
+            />
 
             {errors.newPassword && (
               <p className="text-xs text-destructive">
@@ -182,30 +145,13 @@ export function ChangePasswordForm() {
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Konfirmasi Password Baru</Label>
 
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                autoComplete="new-password"
-                disabled={loading}
-                className="pr-10"
-                {...register("confirmPassword")}
-              />
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={loading}
-                className="absolute right-0 top-0 h-full"
-                onClick={() => setShowConfirmPassword((current) => !current)}>
-                {showConfirmPassword ? (
-                  <EyeOff className="size-4" />
-                ) : (
-                  <Eye className="size-4" />
-                )}
-              </Button>
-            </div>
+            <PasswordInput
+              id="confirmPassword"
+              passwordLabel="konfirmasi password"
+              autoComplete="new-password"
+              disabled={loading}
+              {...register("confirmPassword")}
+            />
 
             {errors.confirmPassword && (
               <p className="text-xs text-destructive">
