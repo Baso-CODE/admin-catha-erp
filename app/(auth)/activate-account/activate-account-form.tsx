@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { activationError, extractActivationToken, validActivationName, validActivationPassword } from "./activation-form-policy";
 
@@ -44,8 +45,8 @@ export function ActivateAccountForm(){
    !valid?<div className="space-y-3"><p role="alert">Link tidak valid. Buka kembali email undangan atau minta undangan baru.</p><Link className="underline text-sm" href="/login">Kembali ke login</Link></div>:
    <form className="space-y-4" autoComplete="on" onSubmit={e=>{e.preventDefault();void submit();}}>
     <div className="space-y-1"><Label htmlFor="activation-name">Nama lengkap</Label><Input id="activation-name" autoComplete="name" required maxLength={120} disabled={busy} value={name} onChange={e=>setName(e.target.value)} aria-invalid={!!name&&!nameValid}/></div>
-    <div className="space-y-1"><Label htmlFor="new-password">Password baru</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={15} maxLength={512} required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} aria-describedby="activation-password-help"/></div>
-    <div className="space-y-1"><Label htmlFor="confirm-password">Konfirmasi password</Label><Input id="confirm-password" type="password" autoComplete="new-password" required maxLength={512} disabled={busy} value={confirmation} onChange={e=>setConfirmation(e.target.value)} aria-invalid={!!confirmation&&password!==confirmation}/></div>
+    <div className="space-y-1"><Label htmlFor="new-password">Password baru</Label><PasswordInput id="new-password" passwordLabel="password baru" autoComplete="new-password" minLength={15} maxLength={512} required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} aria-describedby="activation-password-help"/></div>
+    <div className="space-y-1"><Label htmlFor="confirm-password">Konfirmasi password</Label><PasswordInput id="confirm-password" passwordLabel="konfirmasi password" autoComplete="new-password" required maxLength={512} disabled={busy} value={confirmation} onChange={e=>setConfirmation(e.target.value)} aria-invalid={!!confirmation&&password!==confirmation}/></div>
     <p id="activation-password-help" className="text-xs text-muted-foreground">Minimal 15 karakter, maksimal 512 byte. Gunakan password unik yang tidak digunakan di akun lain.</p>
     {!!confirmation&&password!==confirmation&&<p className="text-xs text-destructive" role="status">Konfirmasi password belum sama.</p>}
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
